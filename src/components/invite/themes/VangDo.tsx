@@ -1,7 +1,7 @@
 "use client";
 
 import { mapsLink, parseDate, type InviteEvent } from "@/lib/invites/types";
-import { Calendar, EventCard, Gallery, GiftReveal, Photo } from "../parts";
+import { Calendar, Countdown, EventCard, Gallery, GiftReveal, Photo } from "../parts";
 import { HeartLine } from "./decor";
 import { Announce, Bi, FamilyTitle } from "../lang";
 import type { ThemeCtx } from "./types";
@@ -115,15 +115,22 @@ export default function VangDoTheme({ d, names, title, date, mono, guestName, hi
         ))}
       </section>}
 
-      {show.calendar && date && (
+      {(show.calendar || show.countdown) && date && (
         <section className="iv-sec vd-red vd-when">
           <div className="vd-cal-title iv-reveal">
             <span>Tháng {date.m}</span>
             <b>{date.y}</b>
           </div>
-          <div className="iv-reveal">
-            <Calendar date={d.date} />
-          </div>
+          {show.calendar && (
+            <div className="iv-reveal">
+              <Calendar date={d.date} />
+            </div>
+          )}
+          {show.countdown && (
+            <div className="iv-reveal">
+              <Countdown date={d.date} />
+            </div>
+          )}
         </section>
       )}
 

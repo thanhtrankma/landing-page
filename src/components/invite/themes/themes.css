@@ -361,6 +361,9 @@
 
 .sh-when { padding-top: 34px; }
 .sh-month { font-family: var(--iv-display), Georgia, serif; text-transform: uppercase; color: var(--iv-red); font-size: 17px; margin: 4px 0 12px; }
+.sh-quote-sec { padding-top: 26px; padding-bottom: 4px; }
+.sh-quote { font-family: var(--iv-thin), cursive; font-size: 24px; line-height: 1.6; color: var(--iv-red); white-space: pre-line; }
+.sh-when .iv-countdown { margin-top: 20px; }
 .theme-song-hy .iv-calendar { box-shadow: none; border: 0; border-radius: 0; background: transparent; }
 .theme-song-hy .iv-cal-head { display: none; }
 .theme-song-hy .iv-cal-grid { padding: 0; column-gap: 0; row-gap: 6px; }
@@ -576,6 +579,7 @@
 .dd-couple div { display: grid; }
 .dd-couple em { font-family: var(--iv-thin), cursive; font-style: normal; font-size: 24px; color: color-mix(in srgb, var(--c1) 82%, #fff); }
 .dd-couple b { font-family: var(--iv-display), Georgia, serif; font-weight: 400; text-transform: uppercase; font-size: clamp(18px, 5.4vw, 22px); color: var(--c1); }
+.dd-quote { font-family: var(--iv-thin), cursive; font-size: 23px; line-height: 1.6; color: color-mix(in srgb, var(--c1) 82%, #fff); white-space: pre-line; margin-top: 26px; }
 .dd-bar { width: 2px; height: 58px; background: var(--c1); }
 
 /* burgundy calendar */
@@ -588,6 +592,8 @@
 .theme-do-do .dd-cal .iv-cal-grid .dow { color: #fff; font-size: 13px; font-weight: 600; font-family: var(--iv-display), Georgia, serif; }
 .theme-do-do .dd-cal .iv-cal-grid .on svg { fill: color-mix(in srgb, var(--c1) 6%, #fff); }
 .theme-do-do .dd-cal .iv-cal-grid .on b { color: var(--c1); }
+.theme-do-do .dd-cal .iv-countdown div, .theme-vang-do .vd-when .iv-countdown div { background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45); }
+.theme-do-do .dd-cal .iv-countdown span, .theme-vang-do .vd-when .iv-countdown span { color: rgb(255 255 255 / 0.8); }
 
 /* invitation + families + trio */
 .dd-inv-heading, .dd-inv-line { font-family: var(--iv-display), Georgia, serif; text-transform: uppercase; color: var(--c1); font-size: 17px; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, EventCard, Gallery, GiftReveal, Photo, SongHy } from "../parts";
+import { Calendar, Countdown, EventCard, Gallery, GiftReveal, Photo, SongHy } from "../parts";
 import { Knot, Lanterns, RingHy } from "./decor";
 import { Announce, Bi, FamilyTitle, PersonTitle } from "../lang";
 import type { ThemeCtx } from "./types";
@@ -38,6 +38,12 @@ export default function SongHyTheme({ d, names, title, date, mono, guestName, hi
         <RingHy />
         <Knot className="sh-knot small" />
       </section>
+
+      {show.invite && d.quote && (
+        <section className="iv-sec sh-quote-sec">
+          <p className="sh-quote iv-reveal"><Bi k="quote" /></p>
+        </section>
+      )}
 
       {show.families && <section className="iv-sec iv-families sh-families">
         {[d.groomFamily, d.brideFamily].map((f, i) => (
@@ -85,16 +91,23 @@ export default function SongHyTheme({ d, names, title, date, mono, guestName, hi
         </section>
       )}
 
-      {show.calendar && <section className="iv-sec iv-when sh-when">
+      {(show.calendar || show.countdown) && <section className="iv-sec iv-when sh-when">
         <p className="sh-std red iv-reveal">Save the date</p>
-        {date && (
+        {show.calendar && date && (
           <p className="sh-month iv-reveal">
             Tháng {date.m} - {date.y}
           </p>
         )}
-        <div className="iv-reveal">
-          <Calendar date={d.date} />
-        </div>
+        {show.calendar && (
+          <div className="iv-reveal">
+            <Calendar date={d.date} />
+          </div>
+        )}
+        {show.countdown && (
+          <div className="iv-reveal">
+            <Countdown date={d.date} />
+          </div>
+        )}
       </section>}
 
       {wishes}

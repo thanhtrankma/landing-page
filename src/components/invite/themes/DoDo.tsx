@@ -1,7 +1,7 @@
 "use client";
 
 import { mapsLink, parseDate, type InviteEvent } from "@/lib/invites/types";
-import { Calendar, Gallery, GiftReveal, Photo } from "../parts";
+import { Calendar, Countdown, Gallery, GiftReveal, Photo } from "../parts";
 import { Wreath } from "./decor";
 import { Announce, Bi, FamilyTitle } from "../lang";
 import type { ThemeCtx } from "./types";
@@ -92,14 +92,22 @@ export default function DoDoTheme({ d, title, date, mono, guestName, highlights,
             <b>{d.brideName}</b>
           </div>
         </div>
+        {show.invite && d.quote && <p className="dd-quote iv-reveal"><Bi k="quote" /></p>}
       </section>
 
-      {show.calendar && date && (
+      {(show.calendar || show.countdown) && date && (
         <section className="iv-sec dd-cal">
           <p className="dd-cal-title iv-reveal">{monthLabel}</p>
-          <div className="iv-reveal">
-            <Calendar date={d.date} days={["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]} />
-          </div>
+          {show.calendar && (
+            <div className="iv-reveal">
+              <Calendar date={d.date} days={["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]} />
+            </div>
+          )}
+          {show.countdown && (
+            <div className="iv-reveal">
+              <Countdown date={d.date} />
+            </div>
+          )}
         </section>
       )}
 
