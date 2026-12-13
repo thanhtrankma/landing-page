@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { db } from "../db";
 import type { Row } from "../db/types";
 import { isUuid } from "./server";
+import { isSide, type Side } from "./types";
 
 // Guest list, groups, personal links and RSVP answers for one invitation.
 
@@ -11,6 +12,8 @@ export type RsvpStatus = "yes" | "no" | "maybe";
 export type Guest = {
   id: string;
   groupId: string | null;
+  /** The groom's or the bride's guest; null = shared by both families (sees every event). */
+  side: Side | null;
   code: string;
   name: string;
   greeting: string;
@@ -33,6 +36,7 @@ const groupFromRow = (r: Row): GuestGroup => ({ id: String(r.id), name: String(r
 const guestFromRow = (r: Row): Guest => ({
   id: String(r.id),
   groupId: (r.group_id as string) ?? null,
+  side: isSide(r.side) ? r.side : null,
   code: String(r.code),
   name: String(r.name),
   greeting: String(r.greeting ?? ""),
@@ -90,12 +94,42 @@ export async function listGuests(inviteId: string) {
   return rows.map(guestFromRow);
 }
 
-export type GuestInput = { name: string; groupId?: string | null; greeting?: string; maxPeople?: number | null; note?: string };
+export type GuestInput = { name: string; groupId?: string | null; side?: Side | null; greeting?: string; maxPeople?: number | null; note?: string };
+
+// guests.side comes from supabase/invites-v3.sql. Until that has been run, writes retry without it so the guest
+// list keeps working, and the API reports `sidesMissing` so the page can say what to do.
+let sidesMissing: boolean | null = null;
+/** Whether guests.side is missing (asks the database once per server process). */
+export async function guestSidesMissing() {
+  if (sidesMissing === null) {
+    try {
+      await db.select("guests", { columns: "side", limit: 1 });
+      sidesMissing = false;
+    } catch (e) {
+      if (!isMissingSide(e)) return false;
+      sidesMissing = true;
+    }
+  }
+  return sidesMissing;
+}
+const isMissingSide = (e: unknown) => /\bside\b/i.test((e as Error)?.message ?? "") && /column|schema/i.test((e as Error)?.message ?? "");
+async function writeWithSide<T>(row: Row | Row[], write: (r: Row | Row[]) => Promise<T>): Promise<T> {
+  try {
+    return await write(row);
+  } catch (e) {
+    if (!isMissingSide(e)) throw e;
+    sidesMissing = true;
+    const strip = (r: Row) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "side"));
+    if (!Array.isArray(row) && !Object.keys(strip(row)).length) return [] as T;
+    return write(Array.isArray(row) ? row.map(strip) : strip(row));
+  }
+}
 
 const guestRow = (inviteId: string, g: GuestInput, groupIds: Set<string>) => ({
   invitation_id: inviteId,
   name: clean(g.name, 80),
   group_id: g.groupId && groupIds.has(g.groupId) ? g.groupId : null,
+  side: isSide(g.side) ? g.side : null,
   greeting: clean(g.greeting, 200),
   max_people: Number.isInteger(g.maxPeople) && (g.maxPeople as number) > 0 && (g.maxPeople as number) <= 20 ? g.maxPeople : null,
   note: clean(g.note, 200),
@@ -110,7 +144,7 @@ export async function addGuests(inviteId: string, list: GuestInput[]) {
     .slice(0, 500)
     .map((r) => ({ ...r, code: newCode() }));
   if (!rows.length) return 0;
-  await db.insert("guests", rows);
+  await writeWithSide(rows, (r) => db.insert("guests", r));
   return rows.length;
 }
 
@@ -124,7 +158,8 @@ export async function updateGuest(inviteId: string, guestId: string, g: Partial<
   if (g.greeting !== undefined) patch.greeting = full.greeting;
   if (g.maxPeople !== undefined) patch.max_people = full.max_people;
   if (g.note !== undefined) patch.note = full.note;
-  await db.update("guests", [{ col: "id", op: "eq", val: guestId }, { col: "invitation_id", op: "eq", val: inviteId }], patch);
+  if (g.side !== undefined) patch.side = full.side;
+  await writeWithSide(patch, (r) => db.update("guests", [{ col: "id", op: "eq", val: guestId }, { col: "invitation_id", op: "eq", val: inviteId }], r as Row));
 }
 
 export async function deleteGuests(inviteId: string, ids: string[]) {
@@ -138,6 +173,13 @@ export async function moveGuests(inviteId: string, ids: string[], groupId: strin
   const gid = groupId && groupIds.has(groupId) ? groupId : null;
   for (const id of ids.filter(isUuid)) {
     await db.update("guests", [{ col: "id", op: "eq", val: id }, { col: "invitation_id", op: "eq", val: inviteId }], { group_id: gid });
+  }
+}
+
+/** Moves guests to the groom's side, the bride's, or shared (null). */
+export async function setGuestsSide(inviteId: string, ids: string[], side: Side | null) {
+  for (const id of ids.filter(isUuid)) {
+    await writeWithSide({ side }, (r) => db.update("guests", [{ col: "id", op: "eq", val: id }, { col: "invitation_id", op: "eq", val: inviteId }], r as Row));
   }
 }
 
@@ -179,27 +221,4 @@ export async function listRsvps(inviteId: string) {
   return rows.map(rsvpFromRow);
 }
 
-export type RsvpStats = { guests: number; answered: number; yes: number; no: number; maybe: number; pending: number; people: number; answerRate: number };
-
-/**
- * Totals for the dashboard. Personal-link guests count once (their latest answer); answers from the general
- * link (no guest) are added on top.
- */
-export function rsvpStats(guests: Guest[], rsvps: Rsvp[]): RsvpStats {
-  const anon = rsvps.filter((r) => !r.guestId);
-  const yes = guests.filter((g) => g.rsvpStatus === "yes").length + anon.filter((r) => r.status === "yes").length;
-  const no = guests.filter((g) => g.rsvpStatus === "no").length + anon.filter((r) => r.status === "no").length;
-  const maybe = guests.filter((g) => g.rsvpStatus === "maybe").length + anon.filter((r) => r.status === "maybe").length;
-  const people = guests.reduce((n, g) => n + (g.rsvpStatus === "yes" ? g.rsvpPeople ?? 1 : 0), 0) + anon.reduce((n, r) => n + (r.status === "yes" ? r.people : 0), 0);
-  const answered = guests.filter((g) => g.rsvpStatus).length;
-  return {
-    guests: guests.length,
-    answered,
-    yes,
-    no,
-    maybe,
-    pending: guests.length - answered,
-    people,
-    answerRate: guests.length ? Math.round((answered / guests.length) * 100) : 0,
-  };
-}
+export { rsvpStats, type RsvpStats } from "./guest-stats";

@@ -1,14 +1,19 @@
 import { fail, ok, readJson, sameOrigin } from "@/lib/cards/http";
 import { guard } from "@/lib/invites/http";
-import { addGuests, createGroup, deleteGroup, deleteGuests, listGroups, listGuests, listRsvps, moveGuests, renameGroup, rsvpStats, updateGuest } from "@/lib/invites/guests";
+import { addGuests, createGroup, deleteGroup, deleteGuests, guestSidesMissing, listGroups, listGuests, listRsvps, moveGuests, renameGroup, rsvpStats, setGuestsSide, updateGuest } from "@/lib/invites/guests";
+import { isSide } from "@/lib/invites/types";
+
+async function snapshot(id: string) {
+  const [guests, groups, rsvps, sidesMissing] = await Promise.all([listGuests(id), listGroups(id), listRsvps(id), guestSidesMissing()]);
+  return ok({ guests, groups, rsvps, stats: rsvpStats(guests, rsvps), sidesMissing });
+}
 
 // Guest list & RSVP for the couple (owner, members, or the anonymous draft holder).
 export async function GET(request: Request, ctx: RouteContext<"/api/invites/[id]/guests">) {
   const { id } = await ctx.params;
   const g = await guard(request, id);
   if ("denied" in g) return g.denied;
-  const [guests, groups, rsvps] = await Promise.all([listGuests(id), listGroups(id), listRsvps(id)]);
-  return ok({ guests, groups, rsvps, stats: rsvpStats(guests, rsvps) });
+  return snapshot(id);
 }
 
 export async function POST(request: Request, ctx: RouteContext<"/api/invites/[id]/guests">) {
@@ -30,7 +35,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/invites/[id
           byName.set(n.toLowerCase(), (await createGroup(id, n)).id);
         }
         const groupOf = (x: Record<string, unknown>) => (x.groupId as string) || byName.get(String(x.groupName ?? "").trim().toLowerCase()) || null;
-        const added = await addGuests(id, list.map((x) => ({ name: String(x.name ?? ""), groupId: groupOf(x), greeting: String(x.greeting ?? ""), maxPeople: x.maxPeople == null ? null : Number(x.maxPeople) })));
+        const added = await addGuests(id, list.map((x) => ({ name: String(x.name ?? ""), groupId: groupOf(x), side: isSide(x.side) ? x.side : null, greeting: String(x.greeting ?? ""), maxPeople: x.maxPeople == null ? null : Number(x.maxPeople) })));
         if (!added) return fail("Hãy nhập tên khách mời.");
         break;
       }
@@ -39,6 +44,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/invites/[id
         break;
       case "delete":
         await deleteGuests(id, ids);
+        break;
+      case "side":
+        await setGuestsSide(id, ids, isSide(b.side) ? b.side : null);
         break;
       case "move":
         await moveGuests(id, ids, b.groupId ? String(b.groupId) : null);
@@ -58,6 +66,5 @@ export async function POST(request: Request, ctx: RouteContext<"/api/invites/[id
   } catch (e) {
     return fail((e as Error).message || "Không thực hiện được.", 400);
   }
-  const [guests, groups, rsvps] = await Promise.all([listGuests(id), listGroups(id), listRsvps(id)]);
-  return ok({ guests, groups, rsvps, stats: rsvpStats(guests, rsvps) });
+  return snapshot(id);
 }

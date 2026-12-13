@@ -21,7 +21,15 @@ export type InviteEvent = {
   startTime: string;
   /** Embed a Google map of the address under this event. */
   showMap: boolean;
+  /** Whose guests see it: both families, or only the groom's / the bride's (see `viewForSide`). */
+  side: EventSide;
 };
+
+/** A guest's family: "trai" = the groom's, "gai" = the bride's. */
+export type Side = "trai" | "gai";
+export type EventSide = Side | "both";
+export const SIDE_LABEL: Record<Side, string> = { trai: "Nhà trai", gai: "Nhà gái" };
+export const isSide = (v: unknown): v is Side => v === "trai" || v === "gai";
 
 export type Family = { title: string; parents: string; address: string };
 /** `code` = VietQR bank id (e.g. "VCB"): when set with an account number, the QR is generated automatically. */
@@ -379,6 +387,7 @@ export const newEvent = (date: string, title = "Tiệc cưới", kind: InviteEve
   welcomeTime: "",
   startTime: "",
   showMap: kind === "party",
+  side: "both",
   time: "11:00",
   date,
   lunar: "",
@@ -402,3 +411,22 @@ export function parseDate(iso: string) {
 /** Readable title used for the browser tab and link previews. */
 export const inviteTitle = (d: Pick<InviteData, "groomName" | "brideName">) =>
   d.groomName && d.brideName ? `Thiệp cưới ${d.groomName} & ${d.brideName}` : "Thiệp cưới online";
+
+/**
+ * The card as one family's guests see it: only the events marked for that side (or for both), only that
+ * side's gift account, and that family named first. Without a side (general link, shared guest) nothing
+ * changes. Falls back to every event / both accounts rather than showing an empty section.
+ */
+export function viewForSide(d: InviteData, side: Side | null): InviteData {
+  if (!side) return d;
+  const events = d.events.filter((e) => e.side === "both" || e.side === side);
+  const own = side === "trai" ? d.gift.groom : d.gift.bride;
+  const hasOwn = Boolean(own.account || own.qr);
+  const none = { ...own, bank: "", account: "", holder: "", qr: "", code: "" };
+  return {
+    ...d,
+    groomFirst: side === "trai",
+    events: events.length ? events : d.events,
+    gift: hasOwn ? { ...d.gift, groom: side === "trai" ? d.gift.groom : none, bride: side === "gai" ? d.gift.bride : none } : d.gift,
+  };
+}

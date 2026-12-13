@@ -3,8 +3,8 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "../db";
 import type { Row } from "../db/types";
 import { keyFromUrl, OBJECT_KEY_RE, publicUrlFor } from "../r2";
-import { defaultInvite, demoBySlug, demoInvite, type DemoSide } from "./defaults";
-import { isReservedSlug, isTheme, LIMITS, themeDef, SECTION_KEYS, SLUG_RE, splitPhoto, VIETQR_BANKS, withPhotoPos, type BankInfo, type Family, type InviteData, type InviteEvent, type PublicWish, type RsvpQuestion, type SectionKey, type Wish } from "./types";
+import { defaultInvite, demoBySlug, demoInvite } from "./defaults";
+import { isReservedSlug, isSide, isTheme, LIMITS, themeDef, SECTION_KEYS, SLUG_RE, splitPhoto, VIETQR_BANKS, withPhotoPos, type BankInfo, type Family, type InviteData, type InviteEvent, type PublicWish, type RsvpQuestion, type SectionKey, type Wish } from "./types";
 
 // Server side of the online invitation: input cleaning, URL ⇄ key rewriting and data access.
 
@@ -72,6 +72,7 @@ export function sanitizeInvite(input: unknown): InviteData {
       address: str(x.address, 300),
       mapUrl: httpUrl(x.mapUrl),
       showMap: typeof x.showMap === "boolean" ? x.showMap : kind === "party",
+      side: isSide(x.side) ? x.side : "both",
     };
   });
   const gift = (o.gift ?? {}) as Any;
@@ -276,9 +277,9 @@ export async function deleteInvite(id: string) {
 }
 
 /** Published (and not hidden) invitation by slug. Demo slugs are served from code, without the database. */
-export async function getPublicInvite(slug: string, countView = true, demoSide: DemoSide = "trai"): Promise<{ id: string | null; data: InviteData } | undefined> {
+export async function getPublicInvite(slug: string, countView = true): Promise<{ id: string | null; data: InviteData } | undefined> {
   const demo = demoBySlug(slug);
-  if (demo) return { id: null, data: demoInvite(demo.theme, demo.color, demoSide) };
+  if (demo) return { id: null, data: demoInvite(demo.theme, demo.color) };
   if (!SLUG_RE.test(slug)) return undefined;
   const { rows } = await db.select<Row>("invitations", { filters: [{ col: "slug", op: "eq", val: slug }], limit: 1 });
   const r = rows[0];

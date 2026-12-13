@@ -40,8 +40,8 @@ export function defaultInvite(date = suggestedDate(), theme: InviteTheme = "song
     quote: "Hôn nhân là chuyện cả đời,\nYêu người vừa ý, cưới người mình thương…",
     defaultGuest: "Quý khách",
     events: [
-      { id: "vu-quy", kind: "ceremony", title: "Lễ vu quy", time: "09:00", welcomeTime: "", startTime: "", date: eve, lunar: lunarLabel(eve), venue: "Tư gia nhà gái", address: "", mapUrl: "", showMap: false },
-      { id: "tiec-cuoi", kind: "party", title: "Tiệc mừng lễ cưới", time: "17:00", welcomeTime: "17:00", startTime: "18:00", date, lunar: lunarLabel(date), venue: "Trung tâm tiệc cưới Hoa Sen", address: "123 Lê Lợi, Quận 1, TP. Hồ Chí Minh", mapUrl: "", showMap: true },
+      { id: "vu-quy", kind: "ceremony", title: "Lễ vu quy", time: "09:00", welcomeTime: "", startTime: "", date: eve, lunar: lunarLabel(eve), venue: "Tư gia nhà gái", address: "", mapUrl: "", showMap: false, side: "gai" },
+      { id: "tiec-cuoi", kind: "party", title: "Tiệc mừng lễ cưới", time: "17:00", welcomeTime: "17:00", startTime: "18:00", date, lunar: lunarLabel(date), venue: "Trung tâm tiệc cưới Hoa Sen", address: "123 Lê Lợi, Quận 1, TP. Hồ Chí Minh", mapUrl: "", showMap: true, side: "both" },
     ],
     gallery: [],
     gift: { enabled: false, groom: emptyBank(), bride: emptyBank() },
@@ -90,35 +90,33 @@ export const demoBySlug = (slug: string) => {
   if (!t || (color && !t.variants.some((v) => v.id === color))) return undefined;
   return { theme: t.id, color };
 };
-/** Which family sends the demo card: /thiep/mau-<theme> is the groom's, ?nha=gai the bride's. */
-export type DemoSide = "trai" | "gai";
-
 const DEMO_DATE = "2027-01-17";
 const DEMO_LUNAR = "(Tức ngày 10 tháng Chạp năm Bính Ngọ)";
 const demoPhoto = (n: number) => `/images/thiep-demo/anh-${String(n).padStart(2, "0")}.webp`;
-const demoEvent = (id: string, kind: InviteEvent["kind"], title: string, time: string, venue: string, address: string): InviteEvent => ({
-  id, kind, title, time, welcomeTime: "", startTime: "", date: DEMO_DATE, lunar: DEMO_LUNAR, venue, address, mapUrl: "", showMap: true,
+const demoEvent = (id: string, side: InviteEvent["side"], kind: InviteEvent["kind"], title: string, time: string, venue: string, address: string): InviteEvent => ({
+  id, side, kind, title, time, welcomeTime: "", startTime: "", date: DEMO_DATE, lunar: DEMO_LUNAR, venue, address, mapUrl: "", showMap: true,
 });
 
-/** The theme demos: a real couple's photos, both ceremonies on 17/01/2027 and the groom's gift QR. */
-export const demoInvite = (theme: InviteTheme = "song-hy", color = "", side: DemoSide = "trai"): InviteData => {
+/**
+ * The theme demos: a real couple's photos, each family's party and the shared ceremony on 17/01/2027, and the
+ * groom's gift QR. /thiep/mau-<theme>?nha=trai (or =gai) shows one family's card, like a guest of that side.
+ */
+export const demoInvite = (theme: InviteTheme = "song-hy", color = ""): InviteData => {
   const d = defaultInvite(DEMO_DATE, theme, color);
   const groomHome = "Thôn Mỹ Khê, xã Quyết Thắng, Hải Phòng";
-  const party =
-    side === "trai"
-      ? demoEvent("tiec-cuoi", "party", "Tiệc mừng lễ cưới", "09:30", "Tư gia nhà trai", groomHome)
-      : demoEvent("tiec-cuoi", "party", "Tiệc mừng lễ cưới", "09:30", "Nhà văn hoá thôn Điền Viên", "Thôn Điền Viên, xã An Khánh, Hải Phòng");
-  const ceremony = demoEvent("thanh-hon", "ceremony", "Lễ thành hôn", "13:00", "Tư gia nhà trai", groomHome);
   return {
     ...d,
-    groomFirst: side === "trai",
     cover: demoPhoto(1),
     couplePhoto: demoPhoto(8),
     // Two themes show highlights[0] / [1] as the groom's and the bride's portraits.
     highlights: [demoPhoto(7), demoPhoto(11), demoPhoto(3)],
     gallery: [2, 4, 6, 9, 10, 5, 13, 12].map(demoPhoto),
     thanksPhoto: demoPhoto(14),
-    events: [party, ceremony],
+    events: [
+      demoEvent("tiec-nha-trai", "trai", "party", "Tiệc mừng lễ cưới", "09:30", "Tư gia nhà trai", groomHome),
+      demoEvent("tiec-nha-gai", "gai", "party", "Tiệc mừng lễ cưới", "09:30", "Nhà văn hoá thôn Điền Viên", "Thôn Điền Viên, xã An Khánh, Hải Phòng"),
+      demoEvent("thanh-hon", "both", "ceremony", "Lễ thành hôn", "13:00", "Tư gia nhà trai", groomHome),
+    ],
     schedule: {
       title: "Lịch trình ngày cưới",
       items: [

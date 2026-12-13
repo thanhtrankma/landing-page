@@ -16,6 +16,21 @@
 .gm-bar { width: 100%; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 8px 0 2px; }
 .gm-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 
+/* Groom's / bride's guests. */
+.gm-sides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: #eef3f6; }
+.gm-sides button { border: 0; border-radius: 10px; padding: 10px 12px; background: none; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.gm-sides button small { display: inline-block; min-width: 22px; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: rgb(255 255 255 / 0.8); font-size: 12px; color: var(--muted); }
+.gm-sides button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px -4px rgb(11 42 60 / 0.35); }
+.gm-sides button.on small { background: var(--sky-100); color: var(--sky-700); }
+.gm-side-note { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); }
+.gm-side-note p { margin: 0; line-height: 1.5; }
+.gm-side-link { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gm-side-link span { font-weight: 600; }
+.gm-side-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 9px; border-radius: 8px; background: #f3f6f8; font-size: 12.5px; }
+.gm-side-chip { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 18px; }
+.gm-side-chip.trai { background: #e3eefc; color: #1d4f91; }
+.gm-side-chip.gai { background: #fce4ec; color: #a1325a; }
+
 .gm-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
 .gm-tabs > button[role="tab"] { border: 0; background: none; padding: 10px 14px; font-weight: 600; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .gm-tabs > button.on { color: var(--ink); border-color: var(--accent); }

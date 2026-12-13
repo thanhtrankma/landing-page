@@ -3,13 +3,18 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "@/components/cards/ui";
-import type { Guest, GuestGroup, Rsvp, RsvpStats } from "@/lib/invites/guests";
+import type { Guest, GuestGroup, Rsvp } from "@/lib/invites/guests";
 import { GUEST_FILE_ACCEPT, guestTemplateCsv, readGuestFile, type ImportRow } from "@/lib/invites/guest-import";
+import { rsvpStats, type RsvpStats } from "@/lib/invites/guest-stats";
+import { SIDE_LABEL, type Side } from "@/lib/invites/types";
 import "./guests.css";
 
-// Guest list & RSVP dashboard for one invitation: groups, personal links, answers and totals.
+// Guest list & RSVP dashboard for one invitation: the groom's and the bride's guests, groups, personal links,
+// answers and totals. A guest's family decides which events and gift account their card shows.
 
-type Data = { guests: Guest[]; groups: GuestGroup[]; rsvps: Rsvp[]; stats: RsvpStats };
+type Data = { guests: Guest[]; groups: GuestGroup[]; rsvps: Rsvp[]; stats: RsvpStats; sidesMissing?: boolean };
+type SideTab = Side | "all";
+const sideName = (s: Side | null) => (s ? SIDE_LABEL[s] : "Cả hai bên");
 type Props = { inviteId: string; slug: string; status: "draft" | "published"; title: string; questions: string[] };
 
 const STATUS: Record<string, [string, string]> = { yes: ["Sẽ đến", "yes"], no: ["Không đến", "no"], maybe: ["Chưa chắc", "maybe"] };
@@ -19,6 +24,7 @@ const TOOL = "/cong-cu/thiep-cuoi-online";
 export default function GuestManager({ inviteId, slug, status, title, questions }: Props) {
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<"guests" | "rsvps">("guests");
+  const [side, setSide] = useState<SideTab>("all");
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
@@ -76,14 +82,22 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
   };
 
   const groupId = filter !== "all" && filter !== "none" ? filter : null;
+  /** New guests join the family tab being viewed ("Tất cả" = shared by both). */
+  const newSide: Side | null = side === "all" ? null : side;
+  const sideGuests = useMemo(() => (data ? (side === "all" ? data.guests : data.guests.filter((g) => g.side === side)) : []), [data, side]);
   const shown = useMemo(() => {
-    if (!data) return [];
-    if (filter === "all") return data.guests;
-    if (filter === "none") return data.guests.filter((g) => !g.groupId);
-    return data.guests.filter((g) => g.groupId === filter);
-  }, [data, filter]);
+    if (filter === "all") return sideGuests;
+    if (filter === "none") return sideGuests.filter((g) => !g.groupId);
+    return sideGuests.filter((g) => g.groupId === filter);
+  }, [sideGuests, filter]);
+  const shownRsvps = useMemo(() => {
+    if (!data || side === "all") return data?.rsvps ?? [];
+    const ids = new Set(sideGuests.map((g) => g.id));
+    return data.rsvps.filter((r) => r.guestId && ids.has(r.guestId));
+  }, [data, side, sideGuests]);
 
   const linkOf = (g: Guest) => `${origin}/thiep/${slug}?k=${g.code}`;
+  const sideLink = (s: Side) => `${origin}/thiep/${slug}?nha=${s}`;
   const copy = async (text: string, msg = "Đã sao chép link.") => {
     try {
       await navigator.clipboard.writeText(text);
@@ -123,10 +137,10 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
     if (!data) return;
     const groupName = (id: string | null) => data.groups.find((g) => g.id === id)?.name ?? "";
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const header = ["Tên khách", "Nhóm", "Trạng thái", "Số người", ...questions, "Link riêng", "Phản hồi lúc"];
-    const rows = data.guests.map((g) => [g.name, groupName(g.groupId), g.rsvpStatus ? STATUS[g.rsvpStatus][0] : "Chưa trả lời", g.rsvpStatus === "yes" ? g.rsvpPeople ?? 1 : "", ...questions.map((q) => g.rsvpAnswers[q] ?? ""), linkOf(g), g.rsvpAt ? fmt.format(new Date(g.rsvpAt)) : ""]);
-    const anon = data.rsvps.filter((r) => !r.guestId).map((r) => [r.name, "(Link chung)", STATUS[r.status][0], r.status === "yes" ? r.people : "", ...questions.map((q) => r.answers[q] ?? ""), "", fmt.format(new Date(r.createdAt))]);
-    download(new Blob(["\uFEFF" + [header, ...rows, ...anon].map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" }), "khach-moi.csv");
+    const header = ["Tên khách", "Bên", "Nhóm", "Trạng thái", "Số người", ...questions, "Link riêng", "Phản hồi lúc"];
+    const rows = sideGuests.map((g) => [g.name, sideName(g.side), groupName(g.groupId), g.rsvpStatus ? STATUS[g.rsvpStatus][0] : "Chưa trả lời", g.rsvpStatus === "yes" ? g.rsvpPeople ?? 1 : "", ...questions.map((q) => g.rsvpAnswers[q] ?? ""), linkOf(g), g.rsvpAt ? fmt.format(new Date(g.rsvpAt)) : ""]);
+    const anon = (side === "all" ? data.rsvps.filter((r) => !r.guestId) : []).map((r) => [r.name, "", "(Link chung)", STATUS[r.status][0], r.status === "yes" ? r.people : "", ...questions.map((q) => r.answers[q] ?? ""), "", fmt.format(new Date(r.createdAt))]);
+    download(new Blob(["\uFEFF" + [header, ...rows, ...anon].map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" }), side === "all" ? "khach-moi.csv" : `khach-moi-nha-${side}.csv`);
   };
 
   const toggleSel = (id: string) => setSelected((s) => {
@@ -137,14 +151,54 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
   });
 
   if (!data) return <p className="gm-loading">Đang tải danh sách khách…</p>;
-  const s = data.stats;
-  const yesAnswers = [...data.guests.filter((g) => g.rsvpStatus === "yes").map((g) => g.rsvpAnswers), ...data.rsvps.filter((r) => !r.guestId && r.status === "yes").map((r) => r.answers)];
+  // One family's totals leave out answers from the general link (they belong to no family).
+  const s = side === "all" ? data.stats : rsvpStats(sideGuests, []);
+  const yesAnswers = [...sideGuests.filter((g) => g.rsvpStatus === "yes").map((g) => g.rsvpAnswers), ...(side === "all" ? data.rsvps.filter((r) => !r.guestId && r.status === "yes").map((r) => r.answers) : [])];
+  const countSide = (x: SideTab) => (x === "all" ? data.guests.length : data.guests.filter((g) => g.side === x).length);
 
   return (
     <div className="gm">
       {status === "draft" && (
         <div className="ib-note warn">
           Thiệp chưa xuất bản nên khách chưa mở được link. Bạn vẫn có thể chuẩn bị danh sách trước. <Link href={`${TOOL}/sua/${inviteId}?publish=1`}>Xuất bản thiệp</Link>
+        </div>
+      )}
+
+      {data.sidesMissing && (
+        <div className="ib-note warn">
+          Cơ sở dữ liệu chưa có cột lưu bên nhà trai / nhà gái của khách, nên bên của khách chưa được lưu. Chạy file <code>supabase/invites-v3.sql</code> trong Supabase → SQL Editor một lần là xong.
+        </div>
+      )}
+
+      <div className="gm-sides" role="tablist" aria-label="Khách của bên nào">
+        {(["all", "trai", "gai"] as const).map((x) => (
+          <button
+            key={x}
+            type="button"
+            role="tab"
+            aria-selected={side === x}
+            className={side === x ? "on" : ""}
+            onClick={() => {
+              setSide(x);
+              setSelected(new Set());
+            }}
+          >
+            {x === "all" ? "Tất cả khách" : `Khách ${SIDE_LABEL[x].toLowerCase()}`} <small>{countSide(x)}</small>
+          </button>
+        ))}
+      </div>
+      {side !== "all" && (
+        <div className="gm-side-note">
+          <p>
+            Khách {SIDE_LABEL[side].toLowerCase()} chỉ thấy các sự kiện đã tích <b>{SIDE_LABEL[side]}</b> trong phần Lễ &amp; tiệc cưới và số tài khoản mừng cưới của {side === "trai" ? "chú rể" : "cô dâu"}. Khách thêm ở tab này sẽ thuộc {SIDE_LABEL[side].toLowerCase()}.
+          </p>
+          <div className="gm-side-link">
+            <span>Link chung cho khách {SIDE_LABEL[side].toLowerCase()}:</span>
+            <code>{sideLink(side)}</code>
+            <button type="button" className="ce-btn sm" onClick={() => copy(sideLink(side))}>
+              Sao chép
+            </button>
+          </div>
         </div>
       )}
 
@@ -177,10 +231,10 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
 
       <div className="gm-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "guests"} className={tab === "guests" ? "on" : ""} onClick={() => setTab("guests")}>
-          Danh sách khách ({data.guests.length})
+          Danh sách khách ({sideGuests.length})
         </button>
         <button type="button" role="tab" aria-selected={tab === "rsvps"} className={tab === "rsvps" ? "on" : ""} onClick={() => setTab("rsvps")}>
-          Tất cả phản hồi ({data.rsvps.length})
+          Tất cả phản hồi ({shownRsvps.length})
         </button>
         <button type="button" className="ce-btn sm gm-export" onClick={exportCsv}>
           Xuất Excel (CSV)
@@ -193,10 +247,10 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
             className="gm-add"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (await act({ action: "add", guests: [{ name, groupId }] }, "Đã thêm khách.")) setName("");
+              if (await act({ action: "add", guests: [{ name, groupId, side: newSide }] }, `Đã thêm khách (${sideName(newSide).toLowerCase()}).`)) setName("");
             }}
           >
-            <input type="text" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Tên khách, VD: Anh Tuấn & Chị Hà" aria-label="Tên khách" />
+            <input type="text" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder={side === "all" ? "Tên khách, VD: Anh Tuấn & Chị Hà" : `Tên khách ${SIDE_LABEL[side].toLowerCase()}, VD: Anh Tuấn & Chị Hà`} aria-label="Tên khách" />
             <button type="submit" className="ce-btn primary" disabled={busy || !name.trim()}>
               Thêm khách
             </button>
@@ -210,7 +264,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
           </form>
 
           <div className="gm-groups">
-            {[["all", `Tất cả (${data.guests.length})`], ...data.groups.map((g) => [g.id, `${g.name} (${data.guests.filter((x) => x.groupId === g.id).length})`]), ["none", `Chưa có nhóm (${data.guests.filter((x) => !x.groupId).length})`]].map(([id, label]) => (
+            {[["all", `Tất cả (${sideGuests.length})`], ...data.groups.map((g) => [g.id, `${g.name} (${sideGuests.filter((x) => x.groupId === g.id).length})`]), ["none", `Chưa có nhóm (${sideGuests.filter((x) => !x.groupId).length})`]].map(([id, label]) => (
               <button key={id} type="button" className={filter === id ? "on" : ""} onClick={() => setFilter(id)}>
                 {label}
               </button>
@@ -276,6 +330,23 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
                 ))}
                 <option value="none">Bỏ khỏi nhóm</option>
               </select>
+              <select
+                defaultValue=""
+                onChange={async (e) => {
+                  const v = e.target.value;
+                  e.target.value = "";
+                  if (!v) return;
+                  const to = v === "both" ? null : (v as Side);
+                  await act({ action: "side", ids: [...selected], side: to }, `Đã chuyển sang ${sideName(to).toLowerCase()}.`);
+                  setSelected(new Set());
+                }}
+                aria-label="Chuyển sang bên"
+              >
+                <option value="">Chuyển sang bên…</option>
+                <option value="trai">Nhà trai</option>
+                <option value="gai">Nhà gái</option>
+                <option value="both">Cả hai bên</option>
+              </select>
               <button
                 type="button"
                 className="ce-btn sm ghost danger"
@@ -303,6 +374,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
                       {g.name}
                     </a>
                     <small>
+                      {g.side && <span className={`gm-side-chip ${g.side}`}>{SIDE_LABEL[g.side]}</span>}
                       {data.groups.find((x) => x.id === g.groupId)?.name ?? "Chưa có nhóm"}
                       {g.openedAt ? " · Đã mở thiệp" : ""}
                       {g.maxPeople ? ` · Tối đa ${g.maxPeople} người` : ""}
@@ -329,12 +401,12 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
               ))}
             </ul>
           ) : (
-            <p className="gm-empty">Chưa có khách nào {filter === "all" ? "" : "trong nhóm này"}. Thêm khách để mỗi người có một link thiệp riêng ghi tên họ.</p>
+            <p className="gm-empty">{`Chưa có khách ${side === "all" ? "" : `${SIDE_LABEL[side].toLowerCase()} `}nào${filter === "all" ? "" : " trong nhóm này"}.`} Thêm khách để mỗi người có một link thiệp riêng ghi tên họ.</p>
           )}
         </>
-      ) : data.rsvps.length ? (
+      ) : shownRsvps.length ? (
         <ul className="gm-list">
-          {data.rsvps.map((r) => (
+          {shownRsvps.map((r) => (
             <li key={r.id}>
               <div className="gm-who">
                 <b>{r.name}</b>
@@ -377,6 +449,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
                   <tr>
                     <th>#</th>
                     <th>Tên trên thiệp</th>
+                    <th>Bên</th>
                     <th>Nhóm</th>
                     <th>Lời mời riêng</th>
                     <th>Số người</th>
@@ -387,6 +460,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
                     <tr key={i}>
                       <td>{i + 1}</td>
                       <td>{r.name}</td>
+                      <td>{sideName(r.side ?? newSide)}</td>
                       <td>{r.group || (groupId ? data.groups.find((g) => g.id === groupId)?.name : "")}</td>
                       <td>{r.greeting}</td>
                       <td>{r.maxPeople ?? ""}</td>
@@ -405,7 +479,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
                 className="ce-btn primary"
                 disabled={busy || !rows.length}
                 onClick={async () => {
-                  const guests = rows.map((r) => ({ name: r.name, groupId: r.group ? null : groupId, groupName: r.group, greeting: r.greeting, maxPeople: r.maxPeople }));
+                  const guests = rows.map((r) => ({ name: r.name, side: r.side ?? newSide, groupId: r.group ? null : groupId, groupName: r.group, greeting: r.greeting, maxPeople: r.maxPeople }));
                   if (await act({ action: "add", guests }, `Đã thêm ${rows.length} khách, mỗi người có link riêng.`)) setImported(null);
                 }}
               >
@@ -431,10 +505,10 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
             disabled={busy || !bulk.trim()}
             onClick={async () => {
               const names = bulk.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-              if (await act({ action: "add", guests: names.map((n) => ({ name: n, groupId })) }, `Đã thêm ${names.length} khách.`)) setBulk(null);
+              if (await act({ action: "add", guests: names.map((n) => ({ name: n, groupId, side: newSide })) }, `Đã thêm ${names.length} khách.`)) setBulk(null);
             }}
           >
-            Thêm {bulk.split(/\r?\n/).filter((x) => x.trim()).length} khách{groupId ? " vào nhóm đang chọn" : ""}
+            Thêm {bulk.split(/\r?\n/).filter((x) => x.trim()).length} khách{newSide ? ` ${SIDE_LABEL[newSide].toLowerCase()}` : ""}{groupId ? " vào nhóm đang chọn" : ""}
           </button>
         </Modal>
       )}
@@ -448,7 +522,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
               const fd = new FormData(e.currentTarget);
               const max = String(fd.get("max") ?? "");
               const ok = await act(
-                { action: "update", guestId: editing.id, patch: { name: fd.get("name"), groupId: fd.get("group") || null, greeting: fd.get("greeting"), maxPeople: max ? Number(max) : null } },
+                { action: "update", guestId: editing.id, patch: { name: fd.get("name"), side: fd.get("side") || null, groupId: fd.get("group") || null, greeting: fd.get("greeting"), maxPeople: max ? Number(max) : null } },
                 "Đã lưu.",
               );
               if (ok) setEditing(null);
@@ -457,6 +531,15 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
             <label className="ib-field">
               <span>Tên trên thiệp</span>
               <input name="name" defaultValue={editing.name} maxLength={80} required />
+            </label>
+            <label className="ib-field">
+              <span>Khách của bên</span>
+              <select name="side" defaultValue={editing.side ?? ""}>
+                <option value="trai">Nhà trai</option>
+                <option value="gai">Nhà gái</option>
+                <option value="">Cả hai bên</option>
+              </select>
+              <small>Quyết định sự kiện và số tài khoản mừng cưới hiện trên thiệp của khách này.</small>
             </label>
             <label className="ib-field">
               <span>Nhóm</span>

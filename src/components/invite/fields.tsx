@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { MUSIC_PRESETS } from "@/data/invite-music";
 import { lunarLabel } from "@/lib/invites/lunar";
-import { LIMITS, newEvent, VIETQR_BANKS, vietQrUrl, withPhotoPos, type BankInfo, type InviteEvent, type RsvpQuestion, type ScheduleItem } from "@/lib/invites/types";
+import { LIMITS, newEvent, SIDE_LABEL, VIETQR_BANKS, vietQrUrl, withPhotoPos, type EventSide, type Side, type BankInfo, type InviteEvent, type RsvpQuestion, type ScheduleItem } from "@/lib/invites/types";
 import { UploadError, uploadFile } from "@/lib/upload-client";
 import { usePhotoDrag } from "./photo-drag";
 
@@ -217,6 +217,31 @@ export function MusicField({ value, onChange, ...busy }: { value: { src: string;
   );
 }
 
+/** "Dành cho khách": tick the families whose guests see this event (at least one stays ticked). */
+function SidesField({ value, onChange }: { value: EventSide; onChange: (v: EventSide) => void }) {
+  const on = (s: Side) => value === "both" || value === s;
+  const toggle = (s: Side) => {
+    const other: Side = s === "trai" ? "gai" : "trai";
+    if (on(s)) {
+      if (on(other)) onChange(other);
+    } else onChange(on(other) ? "both" : s);
+  };
+  return (
+    <div className="ib-field">
+      <span>Dành cho khách</span>
+      <div className="ib-sides">
+        {(["trai", "gai"] as const).map((s) => (
+          <label key={s} className={`ib-side ${on(s) ? "on" : ""}`}>
+            <input type="checkbox" checked={on(s)} onChange={() => toggle(s)} />
+            {SIDE_LABEL[s]}
+          </label>
+        ))}
+      </div>
+      <small>Khách được gắn nhà trai hoặc nhà gái (trong Quản lý khách mời) chỉ thấy sự kiện đã tích cho bên mình. Tích cả hai nếu là sự kiện chung.</small>
+    </div>
+  );
+}
+
 export function EventsField({ value, onChange, mainDate }: { value: InviteEvent[]; onChange: (v: InviteEvent[]) => void; mainDate: string }) {
   const [openId, setOpenId] = useState<string | null>(value[0]?.id ?? null);
   const update = (id: string, patch: Partial<InviteEvent>) => onChange(value.map((e) => (e.id === id ? { ...e, ...patch } : e)));
@@ -236,6 +261,7 @@ export function EventsField({ value, onChange, mainDate }: { value: InviteEvent[
               <b>{e.title || "Sự kiện"}</b>
               <small>
                 {e.time} · {e.date.split("-").reverse().join("/")}
+                {e.side !== "both" && <em className="ib-side-tag">{SIDE_LABEL[e.side]}</em>}
               </small>
             </button>
             <div className="ib-event-tools">
@@ -246,6 +272,7 @@ export function EventsField({ value, onChange, mainDate }: { value: InviteEvent[
           </div>
           {openId === e.id && (
             <div className="ib-event-body">
+              <SidesField value={e.side} onChange={(side) => update(e.id, { side })} />
               <Segmented
                 value={e.kind}
                 onChange={(kind) => update(e.id, { kind, showMap: kind === "party" ? true : e.showMap })}

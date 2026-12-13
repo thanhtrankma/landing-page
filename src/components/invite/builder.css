@@ -89,7 +89,7 @@
 .ib-image-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .ib-image-thumb.adjustable, .ib-gallery-item.adjustable { cursor: grab; }
 .ib-image-thumb.adjustable img, .ib-gallery-item.adjustable img { user-select: none; -webkit-user-drag: none; }
-.ib-image-thumb.armed, .ib-gallery-item.armed { touch-action: none; outline: 2px solid var(--brand, #0b6bcb); outline-offset: 1px; }
+.ib-image-thumb.armed, .ib-gallery-item.armed { touch-action: none; outline: 2px solid var(--sky-500); outline-offset: 1px; }
 .ib-image-thumb.dragging, .ib-gallery-item.dragging { cursor: grabbing; }
 .ib-photo-tip { margin: 0 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .ib-image-thumb i { font-style: normal; font-size: 11px; color: var(--muted); text-align: center; padding: 4px; }
@@ -177,3 +177,10 @@
 .ib-theme-swatch { display: flex; width: 100%; height: 34px; border-radius: 8px; overflow: hidden; margin-bottom: 5px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
 .ib-theme-swatch i { flex: 1; }
 .ib-muted a { color: var(--accent); font-weight: 600; }
+
+/* Event "Dành cho khách": groom's / bride's family checkboxes. */
+.ib-sides { display: flex; gap: 8px; flex-wrap: wrap; }
+.ib-side { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; background: #fff; }
+.ib-side.on { border-color: var(--sky-500); background: color-mix(in srgb, var(--sky-500) 8%, #fff); }
+.ib-side input { width: 16px; height: 16px; margin: 0; accent-color: var(--sky-500); }
+.ib-side-tag { margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-style: normal; font-size: 11px; font-weight: 600; background: color-mix(in srgb, var(--sky-500) 12%, #fff); color: var(--sky-500); }

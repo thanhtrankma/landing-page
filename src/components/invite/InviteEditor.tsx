@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { I, Modal } from "@/components/cards/ui";
 import { lunarLabel } from "@/lib/invites/lunar";
-import { demoSlug, INVITE_THEMES, inviteTitle, setPhotoPos, templateName, themeVariant, variantSwatch, type BankInfo, type Family, type InviteData, type PhotoPos, type SectionKey } from "@/lib/invites/types";
+import { demoSlug, INVITE_THEMES, inviteTitle, setPhotoPos, templateName, themeVariant, variantSwatch, viewForSide, type BankInfo, type Family, type InviteData, type PhotoPos, type SectionKey, type Side } from "@/lib/invites/types";
 import { slugify } from "@/lib/validate";
 import { BankField, ColorsField, EventsField, GalleryField, ImageField, MusicField, QuestionsField, ScheduleField, Segmented, Text, Toggle } from "./fields";
 import { inviteFontVars } from "./fonts";
@@ -63,6 +63,7 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
   const [data, setData] = useState<InviteData>(initial);
   const [invite, setInvite] = useState<EditorInvite | null>(initialInvite ?? null);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const [viewSide, setViewSide] = useState<Side | "all">("all");
   const [open, setOpen] = useState<Record<string, boolean>>({ basic: true });
   const [save, setSave] = useState<Save>(initialInvite ? "saved" : "idle");
   const [busy, setBusy] = useState<string | null>(null);
@@ -339,9 +340,21 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
 
       {mode === "preview" ? (
         <div className="ie-preview">
+          <div className="ie-preview-side">
+            <span>Xem như khách</span>
+            <Segmented
+              value={viewSide}
+              onChange={setViewSide}
+              options={[
+                ["all", "Tất cả"],
+                ["trai", "Nhà trai"],
+                ["gai", "Nhà gái"],
+              ]}
+            />
+          </div>
           <p className="ie-preview-tip">Kéo ảnh trong khung để chọn phần hiển thị · nhấp đúp để căn giữa lại (điện thoại: chạm vào ảnh rồi kéo)</p>
           <div className={`ie-preview-frame ${inviteFontVars}`}>
-            <Invitation data={data} preview onPhotoMove={movePhoto} />
+            <Invitation data={viewSide === "all" ? data : viewForSide(data, viewSide)} preview onPhotoMove={movePhoto} />
           </div>
         </div>
       ) : (
