@@ -3,7 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "../db";
 import type { Row } from "../db/types";
 import { keyFromUrl, OBJECT_KEY_RE, publicUrlFor } from "../r2";
-import { defaultInvite, demoBySlug, demoInvite } from "./defaults";
+import { defaultInvite, demoBySlug, demoInvite, type DemoSide } from "./defaults";
 import { isReservedSlug, isTheme, LIMITS, themeDef, SECTION_KEYS, SLUG_RE, VIETQR_BANKS, type BankInfo, type Family, type InviteData, type InviteEvent, type PublicWish, type RsvpQuestion, type SectionKey, type Wish } from "./types";
 
 // Server side of the online invitation: input cleaning, URL ⇄ key rewriting and data access.
@@ -268,9 +268,9 @@ export async function deleteInvite(id: string) {
 }
 
 /** Published (and not hidden) invitation by slug. Demo slugs are served from code, without the database. */
-export async function getPublicInvite(slug: string, countView = true): Promise<{ id: string | null; data: InviteData } | undefined> {
+export async function getPublicInvite(slug: string, countView = true, demoSide: DemoSide = "trai"): Promise<{ id: string | null; data: InviteData } | undefined> {
   const demo = demoBySlug(slug);
-  if (demo) return { id: null, data: demoInvite(demo.theme, demo.color) };
+  if (demo) return { id: null, data: demoInvite(demo.theme, demo.color, demoSide) };
   if (!SLUG_RE.test(slug)) return undefined;
   const { rows } = await db.select<Row>("invitations", { filters: [{ col: "slug", op: "eq", val: slug }], limit: 1 });
   const r = rows[0];

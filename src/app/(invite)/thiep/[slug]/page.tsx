@@ -14,14 +14,16 @@ const guestFrom = (sp: Record<string, string | string[] | undefined>) => {
 };
 
 const codeFrom = (sp: Record<string, string | string[] | undefined>) => (typeof sp.k === "string" ? sp.k.trim().toLowerCase() : "");
+/** Theme demos only: ?nha=gai shows the bride's family card instead of the groom's. */
+const sideFrom = (sp: Record<string, string | string[] | undefined>) => (sp.nha === "gai" ? "gai" : "trai");
 
 export async function generateMetadata({ params, searchParams }: PageProps<"/thiep/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const invite = await getPublicInvite(slug, false);
+  const sp = await searchParams;
+  const invite = await getPublicInvite(slug, false, sideFrom(sp));
   if (!invite) return { title: "Không tìm thấy thiệp", robots: { index: false } };
   const d = invite.data;
   const date = parseDate(d.date);
-  const sp = await searchParams;
   const code = codeFrom(sp);
   const personal = invite.id && code ? await guestByCode(invite.id, code).catch(() => undefined) : undefined;
   const guest = personal?.name ?? guestFrom(sp);
@@ -39,9 +41,9 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/thi
 
 export default async function InvitationPage({ params, searchParams }: PageProps<"/thiep/[slug]">) {
   const { slug } = await params;
-  const invite = await getPublicInvite(slug);
-  if (!invite) notFound();
   const sp = await searchParams;
+  const invite = await getPublicInvite(slug, true, sideFrom(sp));
+  if (!invite) notFound();
   const code = codeFrom(sp);
   const personal = invite.id && code ? await guestByCode(invite.id, code).catch(() => undefined) : undefined;
   const wishes = invite.id && invite.data.show.guestbook ? await listPublicWishes(invite.id).catch(() => []) : [];

@@ -1,5 +1,5 @@
 import { lunarLabel } from "./lunar";
-import { demoSlug, emptyBank, INVITE_THEMES, themeDef, SECTION_KEYS, type InviteData, type InviteTheme, type SectionKey } from "./types";
+import { demoSlug, emptyBank, INVITE_THEMES, themeDef, SECTION_KEYS, type InviteData, type InviteEvent, type InviteTheme, type SectionKey } from "./types";
 
 // Starting content for a new invitation, and the public demo (/thiep/mau-song-hy).
 
@@ -33,8 +33,8 @@ export function defaultInvite(date = suggestedDate(), theme: InviteTheme = "song
     cover: "",
     couplePhoto: "",
     highlights: ["", "", ""],
-    groomFamily: { title: "Nhà trai", parents: "Bố: Trần Văn Thiện\nMẹ: Trần Thị Thu Doan", address: "Mỹ Ngự, Quyết Thắng, Hải Phòng" },
-    brideFamily: { title: "Nhà gái", parents: "Bố: Ninh Văn Thảo\nMẹ: Lại Thị Thu Hường", address: "Điền Viên, An Quang, Hải Phòng" },
+    groomFamily: { title: "Nhà trai", parents: "Bố: Trần Văn Thiện\nMẹ: Trần Thị Thu Doan", address: "Thôn Mỹ Khê, xã Quyết Thắng, Hải Phòng" },
+    brideFamily: { title: "Nhà gái", parents: "Bố: Ninh Văn Thảo\nMẹ: Lại Thị Thu Hường", address: "Thôn Điền Viên, xã An Khánh, Hải Phòng" },
     inviteHeading: "Trân trọng kính mời",
     inviteLine: "Tham dự lễ cưới của chúng tôi",
     quote: "Hôn nhân là chuyện cả đời,\nYêu người vừa ý, cưới người mình thương…",
@@ -90,9 +90,46 @@ export const demoBySlug = (slug: string) => {
   if (!t || (color && !t.variants.some((v) => v.id === color))) return undefined;
   return { theme: t.id, color };
 };
-/** Demos also show the album (empty frames) and the gift box with a placeholder account (no QR). */
-export const demoInvite = (theme: InviteTheme = "song-hy", color = ""): InviteData => {
-  const d = defaultInvite("2026-12-12", theme, color);
-  const bank = (holder: string) => ({ ...emptyBank(), bank: "Vietcombank", account: "0000 000 000", holder });
-  return { ...d, gallery: ["", "", "", "", ""], gift: { enabled: true, groom: bank("TRAN DUNG THANH"), bride: bank("NINH THI THUY TRANG") } };
+/** Which family sends the demo card: /thiep/mau-<theme> is the groom's, ?nha=gai the bride's. */
+export type DemoSide = "trai" | "gai";
+
+const DEMO_DATE = "2027-01-17";
+const DEMO_LUNAR = "(Tức ngày 10 tháng Chạp năm Bính Ngọ)";
+const demoPhoto = (n: number) => `/images/thiep-demo/anh-${String(n).padStart(2, "0")}.webp`;
+const demoEvent = (id: string, kind: InviteEvent["kind"], title: string, time: string, venue: string, address: string): InviteEvent => ({
+  id, kind, title, time, welcomeTime: "", startTime: "", date: DEMO_DATE, lunar: DEMO_LUNAR, venue, address, mapUrl: "", showMap: true,
+});
+
+/** The theme demos: a real couple's photos, both ceremonies on 17/01/2027 and the groom's gift QR. */
+export const demoInvite = (theme: InviteTheme = "song-hy", color = "", side: DemoSide = "trai"): InviteData => {
+  const d = defaultInvite(DEMO_DATE, theme, color);
+  const groomHome = "Thôn Mỹ Khê, xã Quyết Thắng, Hải Phòng";
+  const party =
+    side === "trai"
+      ? demoEvent("tiec-cuoi", "party", "Tiệc mừng lễ cưới", "09:30", "Tư gia nhà trai", groomHome)
+      : demoEvent("tiec-cuoi", "party", "Tiệc mừng lễ cưới", "09:30", "Nhà văn hoá thôn Điền Viên", "Thôn Điền Viên, xã An Khánh, Hải Phòng");
+  const ceremony = demoEvent("thanh-hon", "ceremony", "Lễ thành hôn", "13:00", "Tư gia nhà trai", groomHome);
+  return {
+    ...d,
+    groomFirst: side === "trai",
+    cover: demoPhoto(1),
+    couplePhoto: demoPhoto(8),
+    // Two themes show highlights[0] / [1] as the groom's and the bride's portraits.
+    highlights: [demoPhoto(7), demoPhoto(11), demoPhoto(3)],
+    gallery: [2, 4, 6, 9, 10, 5, 13, 12].map(demoPhoto),
+    thanksPhoto: demoPhoto(14),
+    events: [party, ceremony],
+    schedule: {
+      title: "Lịch trình ngày cưới",
+      items: [
+        { time: "09:30", label: "Đón khách & khai tiệc" },
+        { time: "13:00", label: "Lễ thành hôn" },
+      ],
+    },
+    gift: {
+      enabled: true,
+      groom: { ...emptyBank(), bank: "Techcombank", code: "TCB", account: "1907 4114 5220 11", holder: "TRAN DUNG THANH", qr: "/images/thiep-demo/qr-chu-re.webp" },
+      bride: emptyBank(),
+    },
+  };
 };
