@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Invitation from "@/components/invite/Invitation";
 import { guestByCode } from "@/lib/invites/guests";
 import { getPublicInvite, listPublicWishes } from "@/lib/invites/server";
-import { inviteTitle, parseDate } from "@/lib/invites/types";
+import { inviteTitle, parseDate, splitPhoto } from "@/lib/invites/types";
 
 // The shared invitation. ?k=<code> = a guest's personal link (name, greeting, RSVP tied to the guest);
 // ?khach=<tên> (or ?ten= / ?name= / ?guest=) = a quick personalised greeting without a guest record.
@@ -29,7 +29,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/thi
   const guest = personal?.name ?? guestFrom(sp);
   const title = inviteTitle(d);
   const description = `${guest ? `Kính gửi ${guest}. ` : ""}Trân trọng kính mời bạn đến chung vui${date ? ` ngày ${date.dd}.${date.mm}.${date.y}` : ""}.`;
-  const image = d.cover || d.couplePhoto;
+  const image = splitPhoto(d.cover || d.couplePhoto).src;
   return {
     title,
     description,

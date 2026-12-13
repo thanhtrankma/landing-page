@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { I, Modal } from "@/components/cards/ui";
 import { lunarLabel } from "@/lib/invites/lunar";
-import { demoSlug, INVITE_THEMES, inviteTitle, templateName, themeVariant, variantSwatch, type BankInfo, type Family, type InviteData, type SectionKey } from "@/lib/invites/types";
+import { demoSlug, INVITE_THEMES, inviteTitle, setPhotoPos, templateName, themeVariant, variantSwatch, type BankInfo, type Family, type InviteData, type PhotoPos, type SectionKey } from "@/lib/invites/types";
 import { slugify } from "@/lib/validate";
 import { BankField, ColorsField, EventsField, GalleryField, ImageField, MusicField, QuestionsField, ScheduleField, Segmented, Text, Toggle } from "./fields";
 import { inviteFontVars } from "./fonts";
@@ -93,6 +93,7 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
   }, [toast]);
 
   const update = useCallback((patch: Partial<InviteData>) => setData((d) => ({ ...d, ...patch })), []);
+  const movePhoto = useCallback((src: string, pos: PhotoPos | null) => setData((d) => setPhotoPos(d, src, pos)), []);
   const setShow = (k: SectionKey, v: boolean) => update({ show: { ...data.show, [k]: v }, ...(k === "rsvp" ? { rsvp: { ...data.rsvp, enabled: v } } : {}) });
   const setFamily = (which: "groomFamily" | "brideFamily", patch: Partial<Family>) => update({ [which]: { ...data[which], ...patch } });
   const setBank = (who: "groom" | "bride", v: BankInfo) => update({ gift: { ...data.gift, [who]: v } });
@@ -338,8 +339,9 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
 
       {mode === "preview" ? (
         <div className="ie-preview">
+          <p className="ie-preview-tip">Kéo ảnh trong khung để chọn phần hiển thị · nhấp đúp để căn giữa lại (điện thoại: chạm vào ảnh rồi kéo)</p>
           <div className={`ie-preview-frame ${inviteFontVars}`}>
-            <Invitation data={data} preview />
+            <Invitation data={data} preview onPhotoMove={movePhoto} />
           </div>
         </div>
       ) : (
@@ -376,6 +378,7 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
           </Card>
 
           <Card title="Ảnh đầu thiệp & ảnh nổi bật" icon="◩" {...card("photos")}>
+            <p className="ib-photo-tip">Ảnh bị cắt mất đầu? Kéo ảnh trong ô xem nhỏ, hoặc trong chế độ Xem trước, để chọn phần hiển thị.</p>
             <ImageField label="Ảnh đầu thiệp" value={data.cover} onChange={(v) => update({ cover: v })} hint="Nên dùng ảnh dọc hoặc ảnh cặp đôi toàn thân. Đây cũng là ảnh khi gửi link." {...busyProps} />
             <ImageField label="Ảnh cô dâu chú rể" value={data.couplePhoto} onChange={(v) => update({ couplePhoto: v })} ratio="4 / 5" {...busyProps} />
             <div className="ib-grid3">

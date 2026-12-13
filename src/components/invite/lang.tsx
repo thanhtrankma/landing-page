@@ -1,13 +1,21 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { EnglishTexts, InviteData } from "@/lib/invites/types";
+import type { EnglishTexts, InviteData, PhotoPos } from "@/lib/invites/types";
 
 // Bilingual cards: fixed labels have built-in English, the couple's own texts take their English version
 // from data.en. Vietnamese always comes first; English sits underneath in a smaller line.
 
 export type GuestInfo = { code: string; name: string; greeting: string; maxPeople: number | null };
-type Ctx = { d: InviteData; guest: GuestInfo | null; slug: string | null; preview: boolean; demo: boolean };
+type Ctx = {
+  d: InviteData;
+  guest: GuestInfo | null;
+  slug: string | null;
+  preview: boolean;
+  demo: boolean;
+  /** Editor preview only: photos become draggable, and this saves the new focal point of photo `src`. */
+  onPhotoMove?: (src: string, pos: PhotoPos | null) => void;
+};
 
 export const InviteCtx = createContext<Ctx | null>(null);
 export const useInvite = () => useContext(InviteCtx)!;

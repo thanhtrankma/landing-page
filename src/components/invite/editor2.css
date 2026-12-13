@@ -65,6 +65,7 @@
 .ib-field input[type="number"] { width: 120px; border: 1px solid var(--line-2); border-radius: 9px; padding: 8px 10px; margin-top: 6px; }
 
 .ie-preview { padding: 24px 12px 60px; display: grid; justify-items: center; background: #dfe8ef; min-height: calc(100dvh - 60px); }
+.ie-preview-tip { margin: 0 0 12px; max-width: 440px; text-align: center; font-size: 12.5px; line-height: 1.5; color: #4b6476; }
 .ie-preview-frame { width: min(440px, 100%); border-radius: 18px; overflow: hidden; box-shadow: 0 30px 70px -30px rgb(11 42 60 / 0.6); transform: translateZ(0); }
 
 .ie-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }

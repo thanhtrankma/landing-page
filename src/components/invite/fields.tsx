@@ -3,8 +3,9 @@
 import { useState, type ReactNode } from "react";
 import { MUSIC_PRESETS } from "@/data/invite-music";
 import { lunarLabel } from "@/lib/invites/lunar";
-import { LIMITS, newEvent, VIETQR_BANKS, vietQrUrl, type BankInfo, type InviteEvent, type RsvpQuestion, type ScheduleItem } from "@/lib/invites/types";
+import { LIMITS, newEvent, VIETQR_BANKS, vietQrUrl, withPhotoPos, type BankInfo, type InviteEvent, type RsvpQuestion, type ScheduleItem } from "@/lib/invites/types";
 import { UploadError, uploadFile } from "@/lib/upload-client";
+import { usePhotoDrag } from "./photo-drag";
 
 // Form controls for the invitation builder.
 
@@ -94,13 +95,15 @@ function Pick({ accept, multiple, onFiles, children, className = "ib-btn sm" }: 
 }
 
 export function ImageField({ label, value, onChange, hint, ratio = "3 / 4", ...busy }: { label: string; value: string; onChange: (url: string) => void; hint?: string; ratio?: string } & Busy) {
+  // Drag the thumbnail to choose the photo's focal point ("#p=x,y" on the URL).
+  const drag = usePhotoDrag(value, (pos) => onChange(withPhotoPos(value, pos)));
   return (
     <div className="ib-field">
       <span>{label}</span>
       <div className="ib-image">
-        <div className="ib-image-thumb" style={{ aspectRatio: ratio }}>
+        <div className={`ib-image-thumb ${drag.className}`} style={{ aspectRatio: ratio }} title={drag.src ? "Kéo để chỉnh vị trí ảnh · nhấp đúp để căn giữa" : undefined} {...drag.frame}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {value ? <img src={value} alt="" /> : <i>Chưa có ảnh</i>}
+          {drag.src ? <img src={drag.src} alt="" {...drag.img} /> : <i>Chưa có ảnh</i>}
         </div>
         <div className="ib-image-actions">
           <Pick accept={IMAGE_ACCEPT} onFiles={async (f) => { const [url] = await uploadImages(f.slice(0, 1), busy); if (url) onChange(url); }}>
@@ -118,6 +121,17 @@ export function ImageField({ label, value, onChange, hint, ratio = "3 / 4", ...b
   );
 }
 
+function GalleryThumb({ url, n, onChange, children }: { url: string; n: number; onChange: (url: string) => void; children: ReactNode }) {
+  const drag = usePhotoDrag(url, (pos) => onChange(withPhotoPos(url, pos)));
+  return (
+    <div className={`ib-gallery-item ${drag.className}`} title="Kéo để chỉnh vị trí ảnh · nhấp đúp để căn giữa" {...drag.frame}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={drag.src} alt={`Ảnh ${n}`} {...drag.img} />
+      {children}
+    </div>
+  );
+}
+
 export function GalleryField({ value, onChange, ...busy }: { value: string[]; onChange: (v: string[]) => void } & Busy) {
   const room = LIMITS.gallery - value.length;
   const move = (i: number, d: number) => {
@@ -131,15 +145,13 @@ export function GalleryField({ value, onChange, ...busy }: { value: string[]; on
     <div className="ib-field">
       <div className="ib-gallery">
         {value.map((url, i) => (
-          <div key={url + i} className="ib-gallery-item">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={`Ảnh ${i + 1}`} />
+          <GalleryThumb key={i} url={url} n={i + 1} onChange={(v) => onChange(value.map((u, k) => (k === i ? v : u)))}>
             <div className="ib-gallery-tools">
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Lên trước">‹</button>
               <button type="button" onClick={() => onChange(value.filter((_, k) => k !== i))} aria-label="Xoá ảnh">×</button>
               <button type="button" onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label="Ra sau">›</button>
             </div>
-          </div>
+          </GalleryThumb>
         ))}
         {room > 0 && (
           <Pick accept={IMAGE_ACCEPT} multiple className="ib-gallery-add" onFiles={async (f) => onChange([...value, ...(await uploadImages(f.slice(0, room), busy))])}>

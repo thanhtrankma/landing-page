@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from "react";
-import { parseDate, themeVariant, type InviteData, type InviteTheme, type PublicWish } from "@/lib/invites/types";
+import { parseDate, themeVariant, type InviteData, type InviteTheme, type PhotoPos, type PublicWish } from "@/lib/invites/types";
 // Base styles first: each theme component imports its own stylesheet, which must load after these.
 import "./invitation.css";
 import "./themes/themes.css";
@@ -45,6 +45,8 @@ export type InvitationProps = {
   initialWishes?: PublicWish[];
   preview?: boolean;
   demo?: boolean;
+  /** Editor preview: drag a photo in its frame to set its focal point. */
+  onPhotoMove?: (src: string, pos: PhotoPos | null) => void;
 };
 
 const THEMES: Record<InviteTheme, ComponentType<ThemeCtx>> = {
@@ -93,7 +95,7 @@ function brideFirst(d: InviteData): InviteData {
   };
 }
 
-export default function Invitation({ data: raw, slug = null, guest, initialWishes = [], preview = false, demo = false }: InvitationProps) {
+export default function Invitation({ data: raw, slug = null, guest, initialWishes = [], preview = false, demo = false, onPhotoMove }: InvitationProps) {
   const guestInfo = typeof guest === "object" ? guest : null;
   // A personal greeting replaces the general invitation line for that guest.
   const withGreeting = guestInfo?.greeting ? { ...raw, inviteLine: guestInfo.greeting, en: { ...raw.en, inviteLine: "" } } : raw;
@@ -199,7 +201,7 @@ export default function Invitation({ data: raw, slug = null, guest, initialWishe
   };
 
   return (
-    <InviteCtx.Provider value={{ d, guest: guestInfo, slug, preview, demo }}>
+    <InviteCtx.Provider value={{ d, guest: guestInfo, slug, preview, demo, onPhotoMove }}>
     <div ref={root} className={`iv theme-${d.theme} ${preview ? "preview" : ""} ${opened ? "opened" : ""}`} style={paletteVars}>
       {!opened && d.intro && (
         <div className="iv-intro" role="dialog" aria-label="Thiệp mời cưới">

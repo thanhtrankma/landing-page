@@ -339,6 +339,29 @@ export const isReservedSlug = (s: string) => RESERVED_SLUGS.has(s) || s.startsWi
 
 export const emptyBank = (): BankInfo => ({ bank: "", account: "", holder: "", qr: "", code: "" });
 
+// A photo string may end in "#p=<x>,<y>": the point of the photo (0–100 % across, down) kept in view when its
+// frame crops it, i.e. its CSS object-position. Set by dragging the photo in the editor preview. The fragment
+// never reaches the server's storage check or the image request.
+const POS_RE = /#p=(\d{1,3}),(\d{1,3})$/;
+const pct = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
+export type PhotoPos = { x: number; y: number };
+export function splitPhoto(v: string): { src: string; pos: PhotoPos | null } {
+  const m = POS_RE.exec(v);
+  return m ? { src: v.slice(0, m.index), pos: { x: pct(Number(m[1])), y: pct(Number(m[2])) } } : { src: v, pos: null };
+}
+/** Same photo with a new focal point; null resets it to the centre. */
+export const withPhotoPos = (v: string, pos: PhotoPos | null) => {
+  const { src } = splitPhoto(v);
+  return src && pos && (pct(pos.x) !== 50 || pct(pos.y) !== 50) ? `${src}#p=${pct(pos.x)},${pct(pos.y)}` : src;
+};
+/** CSS for an <img> in a cropping frame. */
+export const photoStyle = (pos: PhotoPos | null) => (pos ? { objectPosition: `${pos.x}% ${pos.y}%` } : undefined);
+/** Moves a photo everywhere the invitation uses it (a theme may show the cover again as a fallback). */
+export function setPhotoPos(d: InviteData, src: string, pos: PhotoPos | null): InviteData {
+  const fix = (v: string) => (v && splitPhoto(v).src === src ? withPhotoPos(v, pos) : v);
+  return { ...d, cover: fix(d.cover), couplePhoto: fix(d.couplePhoto), highlights: d.highlights.map(fix), gallery: d.gallery.map(fix), thanksPhoto: fix(d.thanksPhoto) };
+}
+
 /** Banks supported by VietQR image links (id = bank short code). */
 export const VIETQR_BANKS: [code: string, name: string][] = [
   ["VCB", "Vietcombank"], ["BIDV", "BIDV"], ["ICB", "VietinBank"], ["VBA", "Agribank"], ["MB", "MB Bank"], ["TCB", "Techcombank"],

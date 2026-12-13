@@ -3,7 +3,7 @@ import AppBar from "@/components/account/AppBar";
 import Dashboard from "@/components/account/Dashboard";
 import { requireUser } from "@/lib/account/server";
 import { listMyInvites } from "@/lib/invites/access";
-import { inviteTitle } from "@/lib/invites/types";
+import { inviteTitle, splitPhoto } from "@/lib/invites/types";
 
 export const metadata: Metadata = { title: "Thiệp của tôi | SuperLanding" };
 
@@ -26,7 +26,7 @@ export default async function MyInvitesPage() {
             slug: i.slug,
             title: inviteTitle(i.data),
             theme: i.data.theme,
-            cover: i.data.cover,
+            cover: splitPhoto(i.data.cover).src,
             status: i.status,
             published: i.published,
             role: i.role === "token" ? "owner" : i.role,

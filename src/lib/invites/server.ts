@@ -4,7 +4,7 @@ import { db } from "../db";
 import type { Row } from "../db/types";
 import { keyFromUrl, OBJECT_KEY_RE, publicUrlFor } from "../r2";
 import { defaultInvite, demoBySlug, demoInvite, type DemoSide } from "./defaults";
-import { isReservedSlug, isTheme, LIMITS, themeDef, SECTION_KEYS, SLUG_RE, VIETQR_BANKS, type BankInfo, type Family, type InviteData, type InviteEvent, type PublicWish, type RsvpQuestion, type SectionKey, type Wish } from "./types";
+import { isReservedSlug, isTheme, LIMITS, themeDef, SECTION_KEYS, SLUG_RE, splitPhoto, VIETQR_BANKS, withPhotoPos, type BankInfo, type Family, type InviteData, type InviteEvent, type PublicWish, type RsvpQuestion, type SectionKey, type Wish } from "./types";
 
 // Server side of the online invitation: input cleaning, URL ⇄ key rewriting and data access.
 
@@ -26,7 +26,15 @@ function media(v: unknown): string {
   const key = s.startsWith(KEY) ? s.slice(KEY.length) : keyFromUrl(s);
   return key && OBJECT_KEY_RE.test(key) ? `${KEY}${key}` : "";
 }
-const expand = (v: string) => (v.startsWith(KEY) ? publicUrlFor(v.slice(KEY.length)) : v);
+/** A photo: media() plus its optional "#p=x,y" focal point. */
+const photo = (v: unknown) => {
+  const { src, pos } = splitPhoto(typeof v === "string" ? v.trim() : "");
+  return withPhotoPos(media(src), pos);
+};
+const expand = (v: string) => {
+  const { src, pos } = splitPhoto(v);
+  return withPhotoPos(src.startsWith(KEY) ? publicUrlFor(src.slice(KEY.length)) : src, pos);
+};
 
 const family = (v: unknown, title: string): Family => {
   const o = (v ?? {}) as Any;
@@ -87,9 +95,9 @@ export function sanitizeInvite(input: unknown): InviteData {
     groomFirst: o.groomFirst !== false,
     announcement: typeof o.announcement === "string" ? str(o.announcement, 160) : base.announcement,
     date: isoDate(o.date) || base.date,
-    cover: media(o.cover),
-    couplePhoto: media(o.couplePhoto),
-    highlights: [0, 1, 2].map((i) => media(Array.isArray(o.highlights) ? o.highlights[i] : "")),
+    cover: photo(o.cover),
+    couplePhoto: photo(o.couplePhoto),
+    highlights: [0, 1, 2].map((i) => photo(Array.isArray(o.highlights) ? o.highlights[i] : "")),
     groomFamily: family(o.groomFamily, "Nhà trai"),
     brideFamily: family(o.brideFamily, "Nhà gái"),
     inviteHeading: str(o.inviteHeading, 80),
@@ -97,7 +105,7 @@ export function sanitizeInvite(input: unknown): InviteData {
     quote: typeof o.quote === "string" ? str(o.quote, 200) : base.quote,
     defaultGuest: str(o.defaultGuest, 60) || "Quý khách",
     events,
-    gallery: (Array.isArray(o.gallery) ? o.gallery : []).map(media).filter(Boolean).slice(0, LIMITS.gallery),
+    gallery: (Array.isArray(o.gallery) ? o.gallery : []).map(photo).filter(Boolean).slice(0, LIMITS.gallery),
     gift: { enabled: gift.enabled === true, groom: bank(gift.groom), bride: bank(gift.bride) },
     rsvp: {
       enabled: rsvp.enabled !== false,
@@ -114,7 +122,7 @@ export function sanitizeInvite(input: unknown): InviteData {
       }).filter((q) => q.label),
     },
     thanks: str(o.thanks, LIMITS.text),
-    thanksPhoto: media(o.thanksPhoto),
+    thanksPhoto: photo(o.thanksPhoto),
     music: { src: media(music.src), title: str(music.title, 80) },
     petals: o.petals !== false,
     intro: typeof o.intro === "boolean" ? o.intro : base.intro,

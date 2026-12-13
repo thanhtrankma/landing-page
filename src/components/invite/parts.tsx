@@ -1,25 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { mapsLink, parseDate, VIETQR_BANKS, vietQrUrl, type BankInfo, type InviteData, type InviteEvent, type PublicWish } from "@/lib/invites/types";
-import { T } from "./lang";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { mapsLink, parseDate, splitPhoto, VIETQR_BANKS, vietQrUrl, type BankInfo, type InviteData, type InviteEvent, type PublicWish } from "@/lib/invites/types";
+import { InviteCtx, T } from "./lang";
+import { usePhotoDrag } from "./photo-drag";
 
 // Building blocks shared by every invitation theme. Themes arrange them and restyle them with CSS.
 
 export const initials = (d: InviteData) => `${(d.groomName || "A").trim().split(/\s+/).pop()![0]} & ${(d.brideName || "B").trim().split(/\s+/).pop()![0]}`;
 
-export function Photo({ src, alt, className = "", mono, children }: { src: string; alt: string; className?: string; mono: string; children?: ReactNode }) {
+/** A cropped photo frame. `src` may carry a "#p=x,y" focal point; in the editor preview the photo can be dragged. */
+export function Photo({ src: value, alt, className = "", mono, children }: { src: string; alt: string; className?: string; mono: string; children?: ReactNode }) {
+  const onPhotoMove = useContext(InviteCtx)?.onPhotoMove;
+  const base = splitPhoto(value).src;
+  const drag = usePhotoDrag(value, onPhotoMove && base ? (pos) => onPhotoMove(base, pos) : undefined);
+  const src = drag.src;
   return (
-    <div className={`iv-photo ${className} ${src ? "" : "empty"}`}>
+    <div className={`iv-photo ${className} ${src ? "" : "empty"} ${drag.className}`} {...drag.frame}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} loading="lazy" decoding="async" />
+        <img src={src} alt={alt} loading="lazy" decoding="async" {...drag.img} />
       ) : (
         <span className="iv-ph" aria-hidden="true">
           {mono && <i>{mono}</i>}
         </span>
       )}
       {children}
+      {drag.armed && <span className="iv-adjust-tip">Kéo để chỉnh vị trí ảnh</span>}
     </div>
   );
 }
@@ -255,7 +262,7 @@ export function Gallery({ photos, mono }: { photos: string[]; mono: string }) {
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photos[open]} alt={`Ảnh cưới ${open + 1}`} />
+          <img src={splitPhoto(photos[open]).src} alt={`Ảnh cưới ${open + 1}`} />
           <button type="button" className="iv-lb-close" onClick={() => setOpen(null)} aria-label="Đóng">
             ×
           </button>
