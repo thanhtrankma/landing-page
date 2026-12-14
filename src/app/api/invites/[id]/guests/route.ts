@@ -35,7 +35,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/invites/[id
           byName.set(n.toLowerCase(), (await createGroup(id, n)).id);
         }
         const groupOf = (x: Record<string, unknown>) => (x.groupId as string) || byName.get(String(x.groupName ?? "").trim().toLowerCase()) || null;
-        const added = await addGuests(id, list.map((x) => ({ name: String(x.name ?? ""), groupId: groupOf(x), side: isSide(x.side) ? x.side : null, greeting: String(x.greeting ?? ""), maxPeople: x.maxPeople == null ? null : Number(x.maxPeople) })));
+        const added = await addGuests(id, list.map((x) => ({ name: String(x.name ?? ""), nickname: String(x.nickname ?? ""), groupId: groupOf(x), side: isSide(x.side) ? x.side : null, greeting: String(x.greeting ?? ""), maxPeople: x.maxPeople == null ? null : Number(x.maxPeople) })));
         if (!added) return fail("Hãy nhập tên khách mời.");
         break;
       }

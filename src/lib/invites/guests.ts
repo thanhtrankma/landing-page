@@ -15,10 +15,12 @@ export type Guest = {
   /** The groom's or the bride's guest; null = shared by both families (sees every event). */
   side: Side | null;
   code: string;
+  /** "Tên ghi thiệp": the name written on the card. */
   name: string;
+  /** "Tên gợi nhớ": only the couple see it, to tell guests apart (stored in guests.note). */
+  nickname: string;
   greeting: string;
   maxPeople: number | null;
-  note: string;
   rsvpStatus: RsvpStatus | null;
   rsvpPeople: number | null;
   rsvpAnswers: Record<string, string>;
@@ -41,7 +43,7 @@ const guestFromRow = (r: Row): Guest => ({
   name: String(r.name),
   greeting: String(r.greeting ?? ""),
   maxPeople: r.max_people == null ? null : Number(r.max_people),
-  note: String(r.note ?? ""),
+  nickname: String(r.note ?? ""),
   rsvpStatus: STATUSES.includes(String(r.rsvp_status)) ? (r.rsvp_status as RsvpStatus) : null,
   rsvpPeople: r.rsvp_people == null ? null : Number(r.rsvp_people),
   rsvpAnswers: (r.rsvp_answers ?? {}) as Record<string, string>,
@@ -94,7 +96,7 @@ export async function listGuests(inviteId: string) {
   return rows.map(guestFromRow);
 }
 
-export type GuestInput = { name: string; groupId?: string | null; side?: Side | null; greeting?: string; maxPeople?: number | null; note?: string };
+export type GuestInput = { name: string; nickname?: string; groupId?: string | null; side?: Side | null; greeting?: string; maxPeople?: number | null };
 
 // guests.side comes from supabase/invites-v3.sql. Until that has been run, writes retry without it so the guest
 // list keeps working, and the API reports `sidesMissing` so the page can say what to do.
@@ -132,7 +134,7 @@ const guestRow = (inviteId: string, g: GuestInput, groupIds: Set<string>) => ({
   side: isSide(g.side) ? g.side : null,
   greeting: clean(g.greeting, 200),
   max_people: Number.isInteger(g.maxPeople) && (g.maxPeople as number) > 0 && (g.maxPeople as number) <= 20 ? g.maxPeople : null,
-  note: clean(g.note, 200),
+  note: clean(g.nickname, 80),
 });
 
 /** Adds one or many guests (bulk paste = one name per line). Returns how many were added. */
@@ -157,7 +159,7 @@ export async function updateGuest(inviteId: string, guestId: string, g: Partial<
   if (g.groupId !== undefined) patch.group_id = full.group_id;
   if (g.greeting !== undefined) patch.greeting = full.greeting;
   if (g.maxPeople !== undefined) patch.max_people = full.max_people;
-  if (g.note !== undefined) patch.note = full.note;
+  if (g.nickname !== undefined) patch.note = full.note;
   if (g.side !== undefined) patch.side = full.side;
   await writeWithSide(patch, (r) => db.update("guests", [{ col: "id", op: "eq", val: guestId }, { col: "invitation_id", op: "eq", val: inviteId }], r as Row));
 }

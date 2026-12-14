@@ -28,6 +28,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
+  const [nick, setNick] = useState("");
   const [bulk, setBulk] = useState<string | null>(null);
   const [imported, setImported] = useState<{ file: string; rows: ImportRow[]; skipDupes: boolean } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -137,9 +138,9 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
     if (!data) return;
     const groupName = (id: string | null) => data.groups.find((g) => g.id === id)?.name ?? "";
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const header = ["Tên khách", "Bên", "Nhóm", "Trạng thái", "Số người", ...questions, "Link riêng", "Phản hồi lúc"];
-    const rows = sideGuests.map((g) => [g.name, sideName(g.side), groupName(g.groupId), g.rsvpStatus ? STATUS[g.rsvpStatus][0] : "Chưa trả lời", g.rsvpStatus === "yes" ? g.rsvpPeople ?? 1 : "", ...questions.map((q) => g.rsvpAnswers[q] ?? ""), linkOf(g), g.rsvpAt ? fmt.format(new Date(g.rsvpAt)) : ""]);
-    const anon = (side === "all" ? data.rsvps.filter((r) => !r.guestId) : []).map((r) => [r.name, "", "(Link chung)", STATUS[r.status][0], r.status === "yes" ? r.people : "", ...questions.map((q) => r.answers[q] ?? ""), "", fmt.format(new Date(r.createdAt))]);
+    const header = ["Tên ghi thiệp", "Tên gợi nhớ", "Bên", "Nhóm", "Trạng thái", "Số người", ...questions, "Link riêng", "Phản hồi lúc"];
+    const rows = sideGuests.map((g) => [g.name, g.nickname, sideName(g.side), groupName(g.groupId), g.rsvpStatus ? STATUS[g.rsvpStatus][0] : "Chưa trả lời", g.rsvpStatus === "yes" ? g.rsvpPeople ?? 1 : "", ...questions.map((q) => g.rsvpAnswers[q] ?? ""), linkOf(g), g.rsvpAt ? fmt.format(new Date(g.rsvpAt)) : ""]);
+    const anon = (side === "all" ? data.rsvps.filter((r) => !r.guestId) : []).map((r) => [r.name, "", "", "(Link chung)", STATUS[r.status][0], r.status === "yes" ? r.people : "", ...questions.map((q) => r.answers[q] ?? ""), "", fmt.format(new Date(r.createdAt))]);
     download(new Blob(["\uFEFF" + [header, ...rows, ...anon].map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" }), side === "all" ? "khach-moi.csv" : `khach-moi-nha-${side}.csv`);
   };
 
@@ -247,10 +248,14 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
             className="gm-add"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (await act({ action: "add", guests: [{ name, groupId, side: newSide }] }, `Đã thêm khách (${sideName(newSide).toLowerCase()}).`)) setName("");
+              if (await act({ action: "add", guests: [{ name, nickname: nick, groupId, side: newSide }] }, `Đã thêm khách (${sideName(newSide).toLowerCase()}).`)) {
+                setName("");
+                setNick("");
+              }
             }}
           >
-            <input type="text" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder={side === "all" ? "Tên khách, VD: Anh Tuấn & Chị Hà" : `Tên khách ${SIDE_LABEL[side].toLowerCase()}, VD: Anh Tuấn & Chị Hà`} aria-label="Tên khách" />
+            <input type="text" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Tên ghi thiệp, VD: Anh Tuấn & Chị Hà" aria-label="Tên ghi thiệp" />
+            <input type="text" className="gm-nick-input" value={nick} maxLength={80} onChange={(e) => setNick(e.target.value)} placeholder="Tên gợi nhớ (tuỳ chọn), VD: Tuấn lớp 12A" aria-label="Tên gợi nhớ" />
             <button type="submit" className="ce-btn primary" disabled={busy || !name.trim()}>
               Thêm khách
             </button>
@@ -368,11 +373,16 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
             <ul className="gm-list">
               {shown.map((g) => (
                 <li key={g.id} className={selected.has(g.id) ? "sel" : ""}>
-                  <input type="checkbox" checked={selected.has(g.id)} onChange={() => toggleSel(g.id)} aria-label={`Chọn ${g.name}`} />
+                  <input type="checkbox" checked={selected.has(g.id)} onChange={() => toggleSel(g.id)} aria-label={`Chọn ${g.nickname || g.name}`} />
                   <div className="gm-who">
                     <a className="gm-name" href={linkOf(g)} target="_blank" rel="noopener noreferrer" title="Mở thiệp của khách này">
-                      {g.name}
+                      {g.nickname || g.name}
                     </a>
+                    {g.nickname && (
+                      <small className="gm-card-name">
+                        Ghi trên thiệp: <b>{g.name}</b>
+                      </small>
+                    )}
                     <small>
                       {g.side && <span className={`gm-side-chip ${g.side}`}>{SIDE_LABEL[g.side]}</span>}
                       {data.groups.find((x) => x.id === g.groupId)?.name ?? "Chưa có nhóm"}
@@ -427,9 +437,11 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
       )}
 
       {imported && (() => {
-        const existing = new Set(data.guests.map((g) => g.name.trim().toLowerCase()));
-        const dupes = imported.rows.filter((r) => existing.has(r.name.trim().toLowerCase())).length;
-        const rows = imported.skipDupes ? imported.rows.filter((r) => !existing.has(r.name.trim().toLowerCase())) : imported.rows;
+        // Same card name and same nickname = already in the list (two "Anh Tuấn" with different nicknames are not).
+        const key = (x: { name: string; nickname: string }) => `${x.name.trim().toLowerCase()}|${x.nickname.trim().toLowerCase()}`;
+        const existing = new Set(data.guests.map(key));
+        const dupes = imported.rows.filter((r) => existing.has(key(r))).length;
+        const rows = imported.skipDupes ? imported.rows.filter((r) => !existing.has(key(r))) : imported.rows;
         const newGroups = [...new Set(rows.map((r) => r.group).filter(Boolean))].filter((n) => !data.groups.some((g) => g.name.trim().toLowerCase() === n.toLowerCase()));
         return (
           <Modal title="Thêm khách từ file" onClose={() => setImported(null)} wide>
@@ -448,7 +460,8 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Tên trên thiệp</th>
+                    <th>Tên ghi thiệp</th>
+                    <th>Tên gợi nhớ</th>
                     <th>Bên</th>
                     <th>Nhóm</th>
                     <th>Lời mời riêng</th>
@@ -460,6 +473,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
                     <tr key={i}>
                       <td>{i + 1}</td>
                       <td>{r.name}</td>
+                      <td>{r.nickname}</td>
                       <td>{sideName(r.side ?? newSide)}</td>
                       <td>{r.group || (groupId ? data.groups.find((g) => g.id === groupId)?.name : "")}</td>
                       <td>{r.greeting}</td>
@@ -479,7 +493,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
                 className="ce-btn primary"
                 disabled={busy || !rows.length}
                 onClick={async () => {
-                  const guests = rows.map((r) => ({ name: r.name, side: r.side ?? newSide, groupId: r.group ? null : groupId, groupName: r.group, greeting: r.greeting, maxPeople: r.maxPeople }));
+                  const guests = rows.map((r) => ({ name: r.name, nickname: r.nickname, side: r.side ?? newSide, groupId: r.group ? null : groupId, groupName: r.group, greeting: r.greeting, maxPeople: r.maxPeople }));
                   if (await act({ action: "add", guests }, `Đã thêm ${rows.length} khách, mỗi người có link riêng.`)) setImported(null);
                 }}
               >
@@ -522,15 +536,21 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
               const fd = new FormData(e.currentTarget);
               const max = String(fd.get("max") ?? "");
               const ok = await act(
-                { action: "update", guestId: editing.id, patch: { name: fd.get("name"), side: fd.get("side") || null, groupId: fd.get("group") || null, greeting: fd.get("greeting"), maxPeople: max ? Number(max) : null } },
+                { action: "update", guestId: editing.id, patch: { name: fd.get("name"), nickname: fd.get("nickname"), side: fd.get("side") || null, groupId: fd.get("group") || null, greeting: fd.get("greeting"), maxPeople: max ? Number(max) : null } },
                 "Đã lưu.",
               );
               if (ok) setEditing(null);
             }}
           >
             <label className="ib-field">
-              <span>Tên trên thiệp</span>
+              <span>Tên ghi thiệp</span>
               <input name="name" defaultValue={editing.name} maxLength={80} required />
+              <small>Hiện trên thiệp ở dòng &quot;Trân trọng kính mời&quot;.</small>
+            </label>
+            <label className="ib-field">
+              <span>Tên gợi nhớ</span>
+              <input name="nickname" defaultValue={editing.nickname} maxLength={80} placeholder="VD: Tuấn lớp 12A, chú Năm ở Kiến An" />
+              <small>Chỉ bạn thấy, để dễ nhận ra khách trong danh sách. Khách không thấy tên này.</small>
             </label>
             <label className="ib-field">
               <span>Khách của bên</span>

@@ -389,6 +389,24 @@
   padding: 10px 22px; background: var(--iv-red); color: #fff; font-family: var(--iv-display), Georgia, serif;
   text-transform: uppercase; font-size: 14px; letter-spacing: 0.02em; box-shadow: 0 8px 18px -10px color-mix(in srgb, color-mix(in srgb, var(--c1) 55%, #000) 80%, transparent);
 }
+/* "Gửi mừng cưới" beats gently, with a glow ring in its own colour, until it is opened. */
+.iv-gift-btn { position: relative; isolation: isolate; animation: iv-gift-beat 2.6s ease-in-out infinite; }
+.iv-gift-btn::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; pointer-events: none; animation: iv-gift-ring 2.6s ease-out infinite; }
+.iv-gift-btn[aria-expanded="true"], .iv-gift-btn:active, .iv-gift-btn[aria-expanded="true"]::after { animation: none; }
+.iv-gift-btn[aria-expanded="true"]::after { opacity: 0; }
+@keyframes iv-gift-beat {
+  0%, 40%, 100% { transform: scale(1); filter: none; }
+  10% { transform: scale(1.07); filter: brightness(1.15); }
+  20% { transform: scale(1); filter: none; }
+  30% { transform: scale(1.05); filter: brightness(1.1); }
+}
+@keyframes iv-gift-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  60%, 100% { transform: scale(1.14, 1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-gift-btn, .iv-gift-btn::after { animation: none; }
+}
 .iv-gift-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .iv-gift-reveal .iv-banks { width: 100%; }
 .sh-album { padding-top: 18px; }

@@ -39,6 +39,9 @@
 .gm-add { display: flex; gap: 8px; flex-wrap: wrap; }
 .gm-add input { flex: 1; min-width: 220px; height: 40px; border: 1px solid var(--line-2); border-radius: 10px; padding: 0 12px; font-size: 15px; background: #fff; }
 .gm-add input:focus { outline: none; border-color: var(--sky-500); box-shadow: 0 0 0 3px rgb(79 179 224 / 0.2); }
+.gm-add .gm-nick-input { flex: 0.8; min-width: 200px; }
+.gm-card-name { color: var(--muted); }
+.gm-card-name b { font-weight: 600; color: var(--ink-2); }
 .gm-groups { display: flex; gap: 6px; flex-wrap: wrap; }
 .gm-groups button { border: 1px solid var(--line-2); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .gm-groups button.on { background: var(--sky-300); border-color: var(--sky-500); color: var(--ink); }

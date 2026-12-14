@@ -1,10 +1,10 @@
 // Reads a guest list file in the browser (Excel .xlsx, .csv or plain text) into rows for "Thêm khách".
-// A header row is recognised by its titles (Tên / Bên / Nhóm / Lời mời / Số người, with or without accents);
+// A header row is recognised by its titles (Tên ghi thiệp / Tên gợi nhớ / Bên / Nhóm / Lời mời / Số người, with or without accents);
 // without one, the first column is the guest's name.
 
 import type { Side } from "./types";
 
-export type ImportRow = { name: string; group: string; greeting: string; maxPeople: number | null; side: Side | null };
+export type ImportRow = { name: string; nickname: string; group: string; greeting: string; maxPeople: number | null; side: Side | null };
 
 const fold = (s: string) =>
   s
@@ -16,7 +16,8 @@ const fold = (s: string) =>
     .trim();
 
 const COLUMNS: [keyof ImportRow, RegExp][] = [
-  ["name", /^(ho )?(va )?ten( khach( moi)?| hien thi| tren thiep)?$|^khach( moi)?$|^danh xung$|^name$|^guest( name)?$/],
+  ["nickname", /^ten (goi nho|goi|rieng|noi bo)|^biet danh|^ghi chu|^nickname$|^note$/],
+  ["name", /^(ho )?(va )?ten( khach( moi)?| hien thi| tren thiep| ghi (tren )?thiep| in thiep)?$|^khach( moi)?$|^danh xung$|^name$|^guest( name)?$/],
   ["group", /^nhom|^ban( so)?$|^group$|^table$/],
   ["greeting", /^loi (moi|chao)|^greeting$|^message$/],
   ["maxPeople", /^so (nguoi|luong|khach)|^toi da|^max/],
@@ -44,6 +45,7 @@ function toRows(table: Cell[][]): ImportRow[] {
       const side: Side | null = /\btrai\b|chu re|groom/.test(sideCell) ? "trai" : /\bgai\b|co dau|bride/.test(sideCell) ? "gai" : null;
       return {
         name: (r[nameAt] ?? "").slice(0, 80),
+        nickname: hasHeader ? (r[map.nickname ?? -1] ?? "").slice(0, 80) : "",
         group: hasHeader ? (r[map.group ?? -1] ?? "").slice(0, 60) : "",
         greeting: hasHeader ? (r[map.greeting ?? -1] ?? "").slice(0, 200) : "",
         maxPeople: Number.isFinite(max) && max > 0 ? Math.min(max, 20) : null,
@@ -102,6 +104,6 @@ export async function readGuestFile(file: File): Promise<ImportRow[]> {
 
 /** A ready-to-fill sample (opens in Excel with Vietnamese accents thanks to the BOM). */
 export function guestTemplateCsv() {
-  const lines = ["Tên khách,Bên,Nhóm,Lời mời riêng,Số người", "Anh Trọng,Nhà trai,Bạn chú rể,,2", "Gia đình chú Năm,Nhà gái,Họ hàng nhà gái,Tới dự bữa cơm thân mật cùng gia đình,4", "Chị Lan & anh Hùng,,Đồng nghiệp,,"];
+  const lines = ["Tên ghi thiệp,Tên gợi nhớ,Bên,Nhóm,Lời mời riêng,Số người", "Anh Trọng,Trọng lớp 12A,Nhà trai,Bạn chú rể,,2", "Gia đình chú Năm,Chú Năm ở Kiến An,Nhà gái,Họ hàng nhà gái,Tới dự bữa cơm thân mật cùng gia đình,4", "Chị Lan & anh Hùng,,,Đồng nghiệp,,"];
   return new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
 }
