@@ -238,7 +238,7 @@ export default function Invitation({ data: raw, slug = null, guest, initialWishe
       <main className="iv-page">
         <Theme {...ctx} />
         <footer className="iv-foot">
-          Thiệp cưới online · <Link href="/cong-cu/thiep-cuoi-online">Tạo thiệp miễn phí tại SuperLanding</Link>
+          Thiệp cưới online · <Link href="/cong-cu/thiep-cuoi-online">Tạo thiệp liên hệ Thành Trần nhé 🥰</Link>
         </footer>
       </main>
     </div>
