@@ -2,6 +2,7 @@
 // A header row is recognised by its titles (Tên ghi thiệp / Tên gợi nhớ / Bên / Nhóm / Lời mời / Số người, with or without accents);
 // without one, the first column is the guest's name.
 
+import { xlsxBlob } from "../xlsx-write";
 import type { Side } from "./types";
 
 export type ImportRow = { name: string; nickname: string; group: string; greeting: string; maxPeople: number | null; side: Side | null };
@@ -102,8 +103,37 @@ export async function readGuestFile(file: File): Promise<ImportRow[]> {
   return toRows(ext === "csv" ? parseCsv(text) : text.split(/\r?\n/).map((l) => (l.includes("\t") || l.includes(";") ? parseCsv(l)[0] : [l])));
 }
 
-/** A ready-to-fill sample (opens in Excel with Vietnamese accents thanks to the BOM). */
-export function guestTemplateCsv() {
-  const lines = ["Tên ghi thiệp,Tên gợi nhớ,Bên,Nhóm,Lời mời riêng,Số người", "Anh Trọng,Trọng lớp 12A,Nhà trai,Bạn chú rể,,2", "Gia đình chú Năm,Chú Năm ở Kiến An,Nhà gái,Họ hàng nhà gái,Tới dự bữa cơm thân mật cùng gia đình,4", "Chị Lan & anh Hùng,,,Đồng nghiệp,,"];
-  return new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+/** The columns of the guest list template, in order (the import also accepts them in any order). */
+export const GUEST_TEMPLATE_COLUMNS = ["Tên ghi thiệp", "Tên gợi nhớ", "Bên", "Nhóm", "Lời mời riêng", "Số người"];
+
+/** A ready-to-fill Excel file: one column per field, a drop-down for "Bên", and a sheet that explains each column. */
+export function guestTemplateXlsx() {
+  return xlsxBlob([
+    {
+      name: "Danh sách khách",
+      widths: [28, 24, 12, 22, 44, 11],
+      lists: [{ col: 2, options: ["Nhà trai", "Nhà gái"] }],
+      rows: [
+        GUEST_TEMPLATE_COLUMNS,
+        ["Anh Trọng", "Trọng lớp 12A", "Nhà trai", "Bạn chú rể", "", 2],
+        ["Gia đình chú Năm", "Chú Năm ở Kiến An", "Nhà gái", "Họ hàng nhà gái", "Tới dự bữa cơm thân mật cùng gia đình", 4],
+        ["Chị Lan & anh Hùng", "", "", "Đồng nghiệp", "", null],
+      ],
+    },
+    {
+      name: "Hướng dẫn",
+      widths: [18, 80],
+      wrap: true,
+      rows: [
+        ["Cột", "Cách điền"],
+        ["Tên ghi thiệp", "Bắt buộc. Tên in trên thiệp ở dòng \"Trân trọng kính mời\", VD: Anh Tuấn & Chị Hà."],
+        ["Tên gợi nhớ", "Không bắt buộc. Chỉ bạn thấy, để dễ nhận ra khách trong danh sách, VD: Tuấn lớp 12A."],
+        ["Bên", "Chọn Nhà trai hoặc Nhà gái. Để trống nếu là khách chung của cả hai bên. Khách mỗi bên chỉ thấy sự kiện và số tài khoản của bên mình."],
+        ["Nhóm", "Không bắt buộc. Nhóm chưa có sẽ được tạo tự động, VD: Bạn chú rể, Họ hàng nhà gái."],
+        ["Lời mời riêng", "Không bắt buộc. Câu mời riêng cho khách này, hiện thay cho câu mời chung."],
+        ["Số người", "Không bắt buộc. Số người tối đa khách được đăng ký đi cùng (1–20)."],
+        ["", "Xoá 3 dòng ví dụ ở sheet \"Danh sách khách\" rồi điền khách của bạn, mỗi khách một dòng. Lưu file rồi bấm \"Tải file danh sách\" để nhập."],
+      ],
+    },
+  ]);
 }

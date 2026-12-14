@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "@/components/cards/ui";
 import type { Guest, GuestGroup, Rsvp } from "@/lib/invites/guests";
-import { GUEST_FILE_ACCEPT, guestTemplateCsv, readGuestFile, type ImportRow } from "@/lib/invites/guest-import";
+import { GUEST_FILE_ACCEPT, guestTemplateXlsx, readGuestFile, type ImportRow } from "@/lib/invites/guest-import";
+import { xlsxBlob } from "@/lib/xlsx-write";
 import { rsvpStats, type RsvpStats } from "@/lib/invites/guest-stats";
 import { SIDE_LABEL, type Side } from "@/lib/invites/types";
 import "./guests.css";
@@ -134,14 +135,14 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
     }
   };
 
-  const exportCsv = () => {
+  const exportXlsx = () => {
     if (!data) return;
     const groupName = (id: string | null) => data.groups.find((g) => g.id === id)?.name ?? "";
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const header = ["Tên ghi thiệp", "Tên gợi nhớ", "Bên", "Nhóm", "Trạng thái", "Số người", ...questions, "Link riêng", "Phản hồi lúc"];
     const rows = sideGuests.map((g) => [g.name, g.nickname, sideName(g.side), groupName(g.groupId), g.rsvpStatus ? STATUS[g.rsvpStatus][0] : "Chưa trả lời", g.rsvpStatus === "yes" ? g.rsvpPeople ?? 1 : "", ...questions.map((q) => g.rsvpAnswers[q] ?? ""), linkOf(g), g.rsvpAt ? fmt.format(new Date(g.rsvpAt)) : ""]);
     const anon = (side === "all" ? data.rsvps.filter((r) => !r.guestId) : []).map((r) => [r.name, "", "", "(Link chung)", STATUS[r.status][0], r.status === "yes" ? r.people : "", ...questions.map((q) => r.answers[q] ?? ""), "", fmt.format(new Date(r.createdAt))]);
-    download(new Blob(["\uFEFF" + [header, ...rows, ...anon].map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" }), side === "all" ? "khach-moi.csv" : `khach-moi-nha-${side}.csv`);
+    const widths = [28, 22, 12, 20, 14, 10, ...questions.map((q) => Math.min(Math.max(q.length, 12), 30)), 48, 18];
+    download(xlsxBlob([{ name: side === "all" ? "Khách mời" : `Khách ${SIDE_LABEL[side].toLowerCase()}`, rows: [header, ...rows, ...anon], widths }]), side === "all" ? "khach-moi.xlsx" : `khach-moi-nha-${side}.xlsx`);
   };
 
   const toggleSel = (id: string) => setSelected((s) => {
@@ -237,8 +238,8 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
         <button type="button" role="tab" aria-selected={tab === "rsvps"} className={tab === "rsvps" ? "on" : ""} onClick={() => setTab("rsvps")}>
           Tất cả phản hồi ({shownRsvps.length})
         </button>
-        <button type="button" className="ce-btn sm gm-export" onClick={exportCsv}>
-          Xuất Excel (CSV)
+        <button type="button" className="ce-btn sm gm-export" onClick={exportXlsx}>
+          Xuất Excel
         </button>
       </div>
 
@@ -267,6 +268,13 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
             </button>
             <input ref={fileInput} type="file" accept={GUEST_FILE_ACCEPT} hidden onChange={(e) => void onFile(e.target.files?.[0])} />
           </form>
+          <p className="gm-file-hint">
+            Có sẵn danh sách trong Excel?{" "}
+            <button type="button" onClick={() => download(guestTemplateXlsx(), "mau-danh-sach-khach.xlsx")}>
+              Tải file Excel mẫu
+            </button>{" "}
+            (mỗi thông tin một cột: Tên ghi thiệp, Tên gợi nhớ, Bên, Nhóm, Lời mời riêng, Số người), điền khách rồi bấm &quot;Tải file danh sách&quot;.
+          </p>
 
           <div className="gm-groups">
             {[["all", `Tất cả (${sideGuests.length})`], ...data.groups.map((g) => [g.id, `${g.name} (${sideGuests.filter((x) => x.groupId === g.id).length})`]), ["none", `Chưa có nhóm (${sideGuests.filter((x) => !x.groupId).length})`]].map(([id, label]) => (
@@ -485,7 +493,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
               {rows.length > 100 && <p className="gm-more">… và {rows.length - 100} khách nữa</p>}
             </div>
             <div className="ce-row between">
-              <button type="button" className="ce-btn ghost" onClick={() => download(guestTemplateCsv(), "mau-danh-sach-khach.csv")}>
+              <button type="button" className="ce-btn ghost" onClick={() => download(guestTemplateXlsx(), "mau-danh-sach-khach.xlsx")}>
                 Tải file mẫu
               </button>
               <button
