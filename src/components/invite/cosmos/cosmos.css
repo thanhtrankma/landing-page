@@ -1,0 +1,169 @@
+/* The universe view of a card (CosmosView.tsx): a full-screen 3D canvas with a few words, glass buttons and dialogs.
+   Colours come only from --c1 (glowing tint, any hue) and --c2 (pale light), set on the root by Invitation.tsx.
+   .iv[data-cosmos] is absent while the scene loads, "on" when it runs, "off" without WebGL (a plain scrolling page).
+   Never put filter, backdrop-filter or transform on .cv: the dialogs in it are position: fixed. */
+
+.iv.iv-cosmos {
+  --cv-deep: color-mix(in srgb, var(--c1) 8%, #04040c);
+  --cv-panel: color-mix(in srgb, var(--c1) 15%, #080814);
+  --cv-field: color-mix(in srgb, var(--c1) 14%, #161628);
+  --cv-text: color-mix(in srgb, var(--c2) 8%, #fff);
+  --cv-soft: color-mix(in srgb, var(--c2) 30%, #dcdff0);
+  --cv-light: color-mix(in srgb, var(--c2) 80%, #fff);
+  --cv-line: color-mix(in srgb, var(--c2) 38%, transparent);
+  --cv-faint: color-mix(in srgb, var(--c2) 15%, transparent);
+  --cv-glow: color-mix(in srgb, var(--c1) 60%, var(--c2));
+  --cv-shade: 0 1px 2px rgb(0 0 0 / 0.7), 0 0 14px var(--cv-deep), 0 0 26px var(--cv-deep);
+  --cv-edge: 16px;
+  --cv-bottom: calc(18px + env(safe-area-inset-bottom));
+  color: var(--cv-text); background: var(--cv-deep); color-scheme: dark; font-variant-numeric: lining-nums;
+}
+body:has(> .iv-cosmos) { background: #05050d !important; }
+html:has(.iv-cosmos:not(.preview, [data-cosmos="off"])), html:has(.iv-cosmos:not(.opened)) { overflow: hidden; overscroll-behavior: none; }
+.iv-cosmos :is(button, input, textarea):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.iv-cosmos .iv-reveal { opacity: 1; transform: none; }
+
+.cv {
+  position: relative; height: 100dvh; overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 45% at 78% 18%, color-mix(in srgb, var(--c1) 34%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 12% 52%, color-mix(in srgb, var(--c1) 22%, transparent), transparent 72%),
+    radial-gradient(ellipse 60% 34% at 66% 84%, color-mix(in srgb, var(--c2) 14%, transparent), transparent 72%), var(--cv-deep);
+}
+.iv-cosmos.preview .cv { height: min(780px, calc(100dvh - 120px)); }
+/* Stars while the scene loads, and for good without WebGL. */
+.cv::before {
+  content: ""; position: absolute; inset: 0; background-size: 270px 310px, 270px 310px, 270px 310px, 410px 370px, 410px 370px, 410px 370px;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 18%, #fff, transparent), radial-gradient(1.2px 1.2px at 58% 28%, var(--c2), transparent), radial-gradient(1px 1px at 34% 72%, #fff, transparent),
+    radial-gradient(1.8px 1.8px at 72% 9%, #fff, transparent), radial-gradient(1px 1px at 22% 88%, var(--c2), transparent), radial-gradient(1.3px 1.3px at 93% 39%, #fff, transparent);
+}
+.cv-canvas, .cv-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cv-canvas canvas { animation: cv-fade 1.4s ease; }
+.cv-canvas canvas:focus-visible { outline: 2px solid var(--cv-line); outline-offset: -4px; }
+@keyframes cv-fade { from { opacity: 0; } }
+
+/* ── words over the scene: they come once the camera has arrived ── */
+.cv-head, .cv-hint { position: absolute; left: 0; right: 0; padding: 0 20px; text-align: center; pointer-events: none; text-shadow: var(--cv-shade); transition: opacity 0.9s; }
+.iv-cosmos:not(.preview) :is(.cv-head, .cv-hint, .cv-send) { animation: cv-fade 1.4s 2.4s ease both; }
+.cv-head { top: calc(14px + env(safe-area-inset-top)); }
+.explored .cv-head { opacity: 0.6; }
+.cv-head h1 { font-family: var(--iv-script), cursive; font-weight: 400; font-size: clamp(27px, 8.2vw, 42px); line-height: 1.25; text-wrap: balance; }
+.iv-cosmos.preview .cv-head h1 { font-size: 34px; }
+.iv-cosmos .iv-amp { color: var(--c2); }
+.cv-head p { font-size: 14px; letter-spacing: 0.08em; }
+.cv-head .cv-guest { margin-top: 3px; letter-spacing: 0.02em; color: var(--cv-soft); }
+.cv-guest b { font-weight: 600; color: var(--cv-light); }
+.cv-head small { display: block; margin-top: 3px; font-size: 12px; font-style: italic; color: var(--cv-soft); }
+/* Photos and letters pass behind the words: a shade keeps them readable. */
+.cv-head { isolation: isolate; }
+.cv-head::before { content: ""; position: absolute; z-index: -1; inset: -20px 0 -34px; background: linear-gradient(color-mix(in srgb, var(--cv-deep) 80%, transparent) 55%, transparent); }
+.cv .cv-hint { bottom: calc(var(--cv-bottom) + 56px); width: fit-content; max-width: calc(100% - 32px); margin: 0 auto; padding: 5px 15px; border-radius: 18px; font-size: 13px; text-wrap: balance; background: color-mix(in srgb, var(--cv-deep) 74%, transparent); }
+.explored .cv-hint { opacity: 0; }
+.cv-hint .mouse { display: none; }
+@media (max-width: 500px) { .cv .cv-hint { max-width: 270px; } }
+@media (hover: hover) and (pointer: fine) { .cv-hint .mouse { display: inline; } .cv-hint .touch { display: none; } }
+
+/* ── glass buttons along the bottom ── */
+.iv-cosmos :is(.iv-music, .iv-view, .cv-send) {
+  position: fixed; bottom: var(--cv-bottom); z-index: 60; height: 46px; border: 0; color: var(--cv-text);
+  background: color-mix(in srgb, var(--cv-panel) 94%, transparent); box-shadow: inset 0 0 0 1px var(--cv-line), 0 0 24px -6px var(--cv-glow);
+}
+.iv-cosmos .iv-music { left: var(--cv-edge); }
+.iv-cosmos .iv-music svg { stroke: var(--cv-light); }
+.iv-cosmos .iv-music:not(.on)::after { background: var(--cv-light); }
+.iv-cosmos .iv-view { right: var(--cv-edge); }
+.cv-send { left: var(--cv-edge); display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; border-radius: 999px; font: 600 13.5px/1.1 var(--iv-sans), system-ui, sans-serif; }
+.iv-cosmos:has(.iv-music) .cv-send { left: calc(var(--cv-edge) + 54px); }
+.cv-send svg { width: 17px; height: 17px; fill: var(--c2); }
+@media (hover: hover) { .iv-cosmos :is(.iv-music, .iv-view, .cv-send):hover { background: color-mix(in srgb, var(--c1) 45%, var(--cv-panel)); } }
+@media (max-width: 379px) {
+  .iv.iv-cosmos { --cv-edge: 10px; }
+  .iv-cosmos :is(.iv-view, .cv-send) { padding: 0 12px; font-size: 12.5px; }
+  .iv-cosmos .iv-view { padding-left: 9px; gap: 5px; }
+  .iv-cosmos .iv-view svg { width: 18px; }
+  .iv-cosmos .cv-send svg { display: none; }
+}
+
+/* ── "Mở thiệp" cover: light on glass-clear space, the galaxy turns behind it ── */
+.iv-cosmos .iv-intro { overflow: hidden; align-items: center; background: radial-gradient(ellipse 62% 46% at 50% 50%, color-mix(in srgb, var(--cv-deep) 62%, transparent), transparent); }
+.iv-cosmos .iv-intro-card { position: relative; width: min(560px, 100%); padding: 0; background: none; box-shadow: none; animation: none; display: grid; justify-items: center; text-shadow: var(--cv-shade); }
+.iv-cosmos .iv-intro-card > * { position: relative; animation: cv-rise 1.5s ease both; }
+.iv-cosmos .iv-intro-card > :nth-child(3) { animation-delay: 0.2s; }
+.iv-cosmos .iv-intro-card > :nth-child(4) { animation-delay: 0.35s; }
+.iv-cosmos .iv-intro-card > :nth-child(5) { animation-delay: 0.5s; }
+@keyframes cv-rise { from { opacity: 0; transform: translateY(22px); } }
+/* A thin ring of light around the names. */
+.iv-cosmos .iv-intro-card::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: min(124vw, 86svh, 640px); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0.75; pointer-events: none;
+  background: conic-gradient(transparent 0 12%, var(--c2) 40%, #fff 49%, transparent 50% 62%, var(--cv-line) 88%, transparent);
+  mask: radial-gradient(closest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); animation: iv-spin 26s linear infinite;
+}
+.iv-cosmos .iv-intro-heart { width: 34px; height: 34px; fill: none; stroke: var(--cv-light); overflow: visible; }
+.iv-cosmos .iv-intro-kicker { margin: 14px 0 0; padding-left: 0.42em; letter-spacing: 0.42em; font-weight: 500; color: var(--cv-text); }
+.iv-cosmos .iv-intro h1 { margin: 2svh 0 1.6svh; font-size: clamp(36px, min(15vw, 8.4svh), 76px); line-height: 1.12; color: var(--cv-text); text-shadow: var(--cv-shade), 0 0 30px var(--cv-glow); }
+.iv-cosmos .iv-nw { white-space: normal; }
+.iv-cosmos .iv-intro h1 > span { display: block; }
+.iv-cosmos .iv-intro h1 > .iv-amp { font-size: 0.56em; line-height: 0.9; }
+.iv-cosmos .iv-intro-date { font-size: 17px; letter-spacing: 0.16em; color: var(--cv-text); }
+.iv-cosmos .iv-intro-guest { margin: 4.5svh 0 3.4svh; font-size: 12px; letter-spacing: 0.24em; color: var(--cv-text); }
+.iv-cosmos .iv-intro-guest b { margin-top: 6px; font-size: clamp(28px, 5svh, 40px); line-height: 1.2; color: var(--cv-light); overflow-wrap: anywhere; }
+.iv-cosmos .iv-intro button, .iv-cosmos .iv-form button[type="submit"], .cv-star {
+  border: 0; border-radius: 999px; padding: 15px 38px; text-shadow: none; color: var(--cv-deep);
+  background: linear-gradient(135deg, #fff, color-mix(in srgb, var(--c2) 70%, #fff) 45%, var(--c2));
+  font: 700 14px/1.3 var(--iv-sans), system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase;
+  box-shadow: 0 0 0 5px var(--cv-faint), 0 0 34px -2px var(--cv-glow);
+}
+.iv-cosmos .iv-intro button { animation: cv-rise 1.5s 0.65s ease both, cv-breathe 3.2s 2.2s ease-in-out infinite; }
+@keyframes cv-breathe { 50% { scale: 1.04; box-shadow: 0 0 0 10px var(--cv-faint), 0 0 58px 4px var(--cv-glow); } }
+
+/* ── dialogs: photos, a wish as a glowing letter, the form ── */
+.iv-cosmos .cv [role="dialog"]:focus { outline: none; }
+.iv-cosmos .cv [role="dialog"] { background: rgb(3 3 9 / 0.76); animation: cv-fade 0.35s ease; }
+.iv-cosmos .cv .cv-photo { background: rgb(3 3 9 / 0.94); touch-action: pinch-zoom; }
+.cv-photo img { animation: cv-fade 0.45s ease; user-select: none; }
+.cv-photo button { background: rgb(8 8 18 / 0.72); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); }
+.cv-photo .iv-lb-nav { margin-top: -22px; }
+.cv-photo .iv-lb-count { opacity: 1; }
+.iv-cosmos .iv-modal-card {
+  padding: 32px 22px 24px; border-radius: 26px; color: var(--cv-text);
+  background: radial-gradient(ellipse 90% 50% at 50% 0, color-mix(in srgb, var(--c1) 32%, transparent), transparent), var(--cv-panel);
+  box-shadow: inset 0 0 0 1px var(--cv-line), 0 0 90px -18px var(--cv-glow);
+}
+.iv-modal-card h2 { font-family: var(--iv-script), cursive; font-weight: 400; font-size: 38px; line-height: 1.2; }
+.iv-modal-card h2 + p { margin: 4px 0 20px; font-size: 14px; color: var(--cv-soft); }
+.iv-cosmos .iv-modal-close { width: 40px; height: 40px; background: var(--cv-faint); }
+.cv-letter figure { padding: 30px 8px 4px; animation: cv-fade 0.5s ease; }
+.cv-letter blockquote { font-family: var(--iv-serif), Georgia, serif; font-style: italic; font-size: 19px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.cv-letter figcaption { margin-top: 16px; font-family: var(--iv-script), cursive; font-size: 30px; line-height: 1.3; color: var(--cv-light); overflow-wrap: anywhere; text-shadow: 0 0 22px var(--cv-glow); }
+.cv-steps { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 18px; font-size: 13px; color: var(--cv-soft); }
+.cv-steps button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--cv-faint); color: var(--cv-text); font-size: 24px; line-height: 1; }
+.iv-cosmos .iv-form { gap: 12px; }
+.iv-cosmos .iv-form :is(input, textarea) { border: 1px solid var(--cv-line); border-radius: 14px; background: var(--cv-field); color: var(--cv-text); }
+.iv-cosmos .iv-form ::placeholder { color: var(--cv-soft); opacity: 0.85; }
+/* Fading the whole button would cost its text contrast. */
+.iv-cosmos .iv-form button:disabled { opacity: 1; background: color-mix(in srgb, var(--c2) 45%, #8b8ba0); box-shadow: none; }
+.iv-cosmos .iv-form-note { font-size: 13px; opacity: 1; color: var(--cv-soft); }
+
+/* ── without WebGL ── */
+.cv-flat { display: none; }
+[data-cosmos="off"] .cv { height: auto; min-height: 100dvh; padding: 26px 16px 100px; }
+.iv-cosmos.preview[data-cosmos="off"] .cv { height: min(780px, calc(100dvh - 120px)); overflow-y: auto; }
+[data-cosmos="off"] :is(.cv-canvas, .cv-hint, .cv-sr) { display: none; }
+[data-cosmos="off"] .cv-head { position: relative; top: 0; padding: 0; }
+[data-cosmos="off"] .cv-head::before { display: none; }
+[data-cosmos="off"] .cv-flat { position: relative; display: grid; justify-items: center; gap: 34px; max-width: 760px; margin: 30px auto 0; }
+.cv-cover { width: min(62%, 280px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px var(--cv-light), 0 0 0 8px var(--cv-faint), 0 0 60px -4px var(--cv-glow); }
+.cv-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.cv-grid button { padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--cv-panel); }
+.cv-grid img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.cv-wishes { width: 100%; margin: 0; padding: 0; list-style: none; columns: 280px; column-gap: 14px; }
+.cv-wishes:empty { display: none; }
+.cv-wishes li { break-inside: avoid; margin-bottom: 14px; padding: 16px 18px; border-radius: 20px; background: color-mix(in srgb, var(--cv-panel) 84%, transparent); box-shadow: inset 0 0 0 1px var(--cv-faint); overflow-wrap: anywhere; }
+.cv-wishes q { quotes: none; font-family: var(--iv-serif), Georgia, serif; font-style: italic; }
+.cv-wishes b { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--cv-light); }
+.cv-sr { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .iv-cosmos *, .iv-cosmos *::before { animation: none !important; transition: none !important; }
+}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { InviteData, InviteEvent, parseDate, SectionKey } from "@/lib/invites/types";
+import type { InviteData, InviteEvent, parseDate, PublicWish, SectionKey } from "@/lib/invites/types";
 
 /** Everything a theme needs to lay out the invitation (computed once by <Invitation>). */
 export type ThemeCtx = {
@@ -20,4 +20,10 @@ export type ThemeCtx = {
   labels: { first: string; second: string };
   /** The event held on the main date (else the first one): used for "17:00 · Chủ Nhật" lines. */
   mainEvent?: InviteEvent;
+  /** False while the "Mở thiệp" cover is up. */
+  opened: boolean;
+  /** Approved wishes, shown among the stars in the universe view. */
+  wishList: PublicWish[];
+  /** `wishList` holds made-up examples (template demos and the editor preview). */
+  sampleWishes: boolean;
 };

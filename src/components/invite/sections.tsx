@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { PublicWish } from "@/lib/invites/types";
+import { WISH_EVENT } from "./cosmos/CosmosCanvas";
 import { T, useInvite, useTt } from "./lang";
 
 // Sections shared by every theme (placed in the theme's `wishes` slot): wedding-day schedule, dress code,
@@ -187,10 +188,10 @@ export function Rsvp() {
   );
 }
 
-export function Guestbook({ initial }: { initial: PublicWish[] }) {
+/** The guestbook's form, also used on its own in the universe view. */
+export function WishForm({ onSent }: { onSent?: (w: PublicWish) => void }) {
   const { slug, guest, preview, demo } = useInvite();
   const tt = useTt();
-  const [wishes, setWishes] = useState(initial);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
   const disabled = !slug || preview || demo;
@@ -205,7 +206,10 @@ export function Guestbook({ initial }: { initial: PublicWish[] }) {
       const res = await fetch(`/api/thiep/${slug}/wishes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(fd)) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Không gửi được, vui lòng thử lại.");
-      if (data.wish) setWishes((w) => [data.wish, ...w]);
+      if (data.wish) {
+        onSent?.(data.wish);
+        window.dispatchEvent(new CustomEvent<PublicWish>(WISH_EVENT, { detail: data.wish }));
+      }
       form.reset();
       setState("done");
     } catch (err) {
@@ -215,21 +219,28 @@ export function Guestbook({ initial }: { initial: PublicWish[] }) {
   };
 
   return (
+    <form className="iv-form iv-reveal" onSubmit={submit}>
+      <input name="name" required maxLength={60} defaultValue={guest?.name ?? ""} placeholder={tt("Tên của bạn", "Your name")} aria-label={tt("Tên của bạn", "Your name")} />
+      <textarea name="message" required maxLength={500} rows={3} placeholder={tt("Gửi lời chúc tới cô dâu chú rể…", "Your wishes for the couple…")} aria-label={tt("Lời chúc", "Wishes")} />
+      <input name="website" tabIndex={-1} autoComplete="off" className="iv-hp" aria-hidden="true" />
+      <button type="submit" disabled={state === "sending" || disabled}>
+        {state === "sending" ? "…" : <T vi="Gửi lời chúc" en="Send wishes" />}
+      </button>
+      {state === "done" && <p className="iv-form-note">Cảm ơn bạn! Lời chúc đã được gửi.</p>}
+      {state === "error" && <p className="iv-form-err">{error}</p>}
+      {disabled && <p className="iv-form-note">{preview ? "Bản xem trước: sổ lưu bút hoạt động khi thiệp được xuất bản." : "Đây là thiệp mẫu, chưa gửi được lời chúc."}</p>}
+    </form>
+  );
+}
+
+export function Guestbook({ initial }: { initial: PublicWish[] }) {
+  const [wishes, setWishes] = useState(initial);
+  return (
     <section className="iv-sec iv-rsvp iv-guestbook">
       <h2 className="iv-script iv-reveal">
         <T vi="Sổ lưu bút" en="Guestbook" />
       </h2>
-      <form className="iv-form iv-reveal" onSubmit={submit}>
-        <input name="name" required maxLength={60} defaultValue={guest?.name ?? ""} placeholder={tt("Tên của bạn", "Your name")} aria-label={tt("Tên của bạn", "Your name")} />
-        <textarea name="message" required maxLength={500} rows={3} placeholder={tt("Gửi lời chúc tới cô dâu chú rể…", "Your wishes for the couple…")} aria-label={tt("Lời chúc", "Wishes")} />
-        <input name="website" tabIndex={-1} autoComplete="off" className="iv-hp" aria-hidden="true" />
-        <button type="submit" disabled={state === "sending" || disabled}>
-          {state === "sending" ? "…" : <T vi="Gửi lời chúc" en="Send wishes" />}
-        </button>
-        {state === "done" && <p className="iv-form-note">Cảm ơn bạn! Lời chúc đã được gửi.</p>}
-        {state === "error" && <p className="iv-form-err">{error}</p>}
-        {disabled && <p className="iv-form-note">{preview ? "Bản xem trước: sổ lưu bút hoạt động khi thiệp được xuất bản." : "Đây là thiệp mẫu, chưa gửi được lời chúc."}</p>}
-      </form>
+      <WishForm onSent={(w) => setWishes((all) => [w, ...all])} />
       {wishes.length > 0 ? (
         <div className="iv-wishes" aria-label="Lời chúc">
           {wishes.map((w) => (

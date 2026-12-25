@@ -2,7 +2,10 @@
 FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# npm bỏ qua im lặng gói tuỳ chọn tải hỏng; thiếu trình biên dịch musl của Next thì build lỗi, mà lớp thiếu lại nằm
+# trong cache. Vì vậy: kiểm tra, cài lại một lần, vẫn thiếu thì dừng ở đây.
+RUN ok() { ls -d node_modules/@next/swc-linux-*-musl node_modules/@img/sharp-libvips-linuxmusl-* >/dev/null; }; \
+    npm ci --no-audit --no-fund && { ok || { npm ci --no-audit --no-fund && ok; }; }
 
 FROM node:24-alpine AS build
 WORKDIR /app

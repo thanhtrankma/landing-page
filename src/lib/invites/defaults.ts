@@ -1,5 +1,5 @@
 import { lunarLabel } from "./lunar";
-import { demoSlug, emptyBank, INVITE_THEMES, themeDef, SECTION_KEYS, type InviteData, type InviteEvent, type InviteTheme, type SectionKey } from "./types";
+import { demoSlug, emptyBank, INVITE_THEMES, themeDef, SECTION_KEYS, type InviteData, type InviteEvent, type InviteTheme, type PublicWish, type SectionKey } from "./types";
 
 // Starting content for a new invitation, and the public demo (/thiep/mau-song-hy).
 
@@ -131,3 +131,16 @@ export const demoInvite = (theme: InviteTheme = "song-hy", color = ""): InviteDa
     },
   };
 };
+
+/** Made-up wishes for the universe view of the template demos and the editor preview, where wishes float among the stars. */
+export const sampleWishes = (): PublicWish[] =>
+  [
+    ["Bạn cô dâu", "Chúc hai bạn trăm năm hạnh phúc, mãi yêu nhau như ngày đầu!"],
+    ["Hội bạn đại học", "Từ giảng đường đến lễ đường, chúc mừng hai đứa nhé!"],
+    ["Anh chị cả nhà", "Mừng hai em về chung một nhà. Thuận vợ thuận chồng, sớm có tin vui!"],
+    ["Đồng nghiệp", "Chúc vợ chồng luôn đồng lòng, đồng hành và đồng hạnh phúc."],
+    ["Bạn chú rể", "Cuối cùng cũng tới ngày này. Hạnh phúc thật nhiều nha!"],
+    ["Cô chú", "Chúc hai cháu đầu bạc răng long, gia đình êm ấm."],
+    ["Em gái", "Chúc anh chị mỗi ngày bên nhau đều là một ngày đẹp trời."],
+    ["Nhóm bạn thân", "Yêu nhau tới tận cùng vũ trụ luôn nhé!"],
+  ].map(([name, message], i) => ({ id: `mau-${i}`, name, message, createdAt: "2027-01-01T00:00:00.000Z" }));

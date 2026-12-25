@@ -9,6 +9,7 @@ import { demoSlug, INVITE_THEMES, inviteTitle, setPhotoPos, templateName, themeV
 import { slugify } from "@/lib/validate";
 import { BankField, ColorsField, EventsField, GalleryField, ImageField, MusicField, QuestionsField, ScheduleField, Segmented, Text, Toggle } from "./fields";
 import { inviteFontVars } from "./fonts";
+import { COSMOS_VALUE, VIEW_PARAM, type InviteView } from "./view";
 import Invitation from "./Invitation";
 import WishesPanel from "./WishesPanel";
 import "./builder.css";
@@ -65,6 +66,7 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
   const [invite, setInvite] = useState<EditorInvite | null>(initialInvite ?? null);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [viewSide, setViewSide] = useState<Side | "all">("all");
+  const [look, setLook] = useState<InviteView>("card");
   const [open, setOpen] = useState<Record<string, boolean>>({ basic: true });
   const [save, setSave] = useState<Save>(initialInvite ? "saved" : "idle");
   const [busy, setBusy] = useState<string | null>(null);
@@ -228,6 +230,7 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
   };
 
   const shareUrl = invite ? `${typeof window !== "undefined" ? window.location.origin : ""}/thiep/${invite.slug}` : "";
+  const cosmosUrl = `${shareUrl}?${VIEW_PARAM}=${COSMOS_VALUE}`;
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -319,6 +322,17 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
       {mode === "preview" ? (
         <div className="ie-preview">
           <div className="ie-preview-side">
+            <span>Kiểu xem</span>
+            <Segmented
+              value={look}
+              onChange={setLook}
+              options={[
+                ["card", "Thiệp"],
+                ["cosmos", "Vũ trụ 3D"],
+              ]}
+            />
+          </div>
+          <div className="ie-preview-side">
             <span>Xem như khách</span>
             <Segmented
               value={viewSide}
@@ -330,9 +344,13 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
               ]}
             />
           </div>
-          <p className="ie-preview-tip">Kéo ảnh trong khung để chọn phần hiển thị · nhấp đúp để căn giữa lại (điện thoại: chạm vào ảnh rồi kéo)</p>
+          <p className="ie-preview-tip">
+            {look === "cosmos"
+              ? "Kéo để xoay vũ trụ. Ảnh và lời chúc lấy từ thiệp của bạn; khách bấm nút “Xem vũ trụ 3D” trên thiệp để vào."
+              : "Kéo ảnh trong khung để chọn phần hiển thị · nhấp đúp để căn giữa lại (điện thoại: chạm vào ảnh rồi kéo)"}
+          </p>
           <div className={`ie-preview-frame ${inviteFontVars}`}>
-            <Invitation data={viewSide === "all" ? data : viewForSide(data, viewSide)} preview onPhotoMove={movePhoto} />
+            <Invitation data={viewSide === "all" ? data : viewForSide(data, viewSide)} preview view={look} onPhotoMove={movePhoto} />
           </div>
         </div>
       ) : (
@@ -565,6 +583,13 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
             <a className="ce-btn" href={shareUrl} target="_blank" rel="noopener noreferrer">
               <I name="link" size={16} /> Mở thiệp
             </a>
+          </div>
+          <p>Link mở thẳng chế độ Vũ trụ 3D (khách cũng tự chuyển được bằng nút trên thiệp):</p>
+          <div className="ce-copy">
+            <input type="text" readOnly value={cosmosUrl} onFocus={(e) => e.currentTarget.select()} aria-label="Link thiệp, chế độ Vũ trụ 3D" />
+            <button type="button" className="ce-btn" onClick={() => copy(cosmosUrl)}>
+              Sao chép
+            </button>
           </div>
           <QuickGuestLink base={shareUrl} onCopy={copy} />
           <div className="ie-tip">
