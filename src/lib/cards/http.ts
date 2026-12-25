@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { publicOrigin } from "../request-origin";
 import { EDIT_COOKIE, tokenMatches } from "./server";
 
 // Request helpers shared by the /api/cards routes.
@@ -10,7 +11,7 @@ export const ok = (data: object) => NextResponse.json(data, { headers: { "Cache-
 /** Rejects cross-site writes: the browser always sends Origin on POST/PUT/DELETE. */
 export function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  return !origin || origin === new URL(request.url).origin;
+  return !origin || origin === publicOrigin(request);
 }
 
 function cookieValue(request: Request, name: string) {

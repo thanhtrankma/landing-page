@@ -168,7 +168,7 @@ export default function GuestManager({ inviteId, slug, status, title, questions 
 
       {data.sidesMissing && (
         <div className="ib-note warn">
-          Cơ sở dữ liệu chưa có cột lưu bên nhà trai / nhà gái của khách, nên bên của khách chưa được lưu. Chạy file <code>supabase/invites-v3.sql</code> trong Supabase → SQL Editor một lần là xong.
+          Cơ sở dữ liệu chưa có cột lưu bên nhà trai / nhà gái của khách, nên bên của khách chưa được lưu. Chạy lại <code>db/schema.sql</code> trên cơ sở dữ liệu một lần là xong.
         </div>
       )}
 

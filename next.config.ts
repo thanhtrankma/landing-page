@@ -8,18 +8,18 @@ const hostOf = (url: string | undefined) => {
   }
 };
 
-// Images uploaded from the admin live in Supabase Storage, user uploads (wedding cards) in Cloudflare R2,
-// so next/image must be allowed to load from both.
-const supabaseHost = hostOf(process.env.SUPABASE_URL);
+// Images uploaded from the admin are served by this app at /media/… (local paths need no pattern while
+// images are unoptimized); user uploads (wedding cards) live in Cloudflare R2.
 const r2Host = hostOf(process.env.R2_PUBLIC_URL);
 
 const nextConfig: NextConfig = {
+  // Gói gọn để chạy bằng Docker trên VPS (deploy/)
+  output: "standalone",
   images: {
     // Serve files as-is: the Vercel image optimizer is over its plan quota (402 on /_next/image),
     // so the images in public/ are pre-compressed to webp instead.
     unoptimized: true,
     remotePatterns: [
-      ...(supabaseHost ? [{ protocol: "https" as const, hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }] : []),
       ...(r2Host ? [{ protocol: "https" as const, hostname: r2Host, pathname: "/cards/**" }] : []),
     ],
   },

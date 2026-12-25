@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { EMAIL, ADDRESS, PHONE, FACEBOOK_URL, INSTAGRAM_URL, TIKTOK_URL, SHOW_SOCIALS, faqs as staticFaqs, pricingPlans as staticPlans } from "@/data/site";
 import { posts as staticPosts, projectList as staticProjects, type Post, type ProjectRecord } from "./content";
 import { db } from "./db";
@@ -20,6 +21,7 @@ async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await fn();
   } catch (e) {
+    unstable_rethrow(e); // "render at request time" signal from the data layer, not a failure
     console.error("[site-data] database read failed, using bundled data:", (e as Error).message);
     return fallback;
   }

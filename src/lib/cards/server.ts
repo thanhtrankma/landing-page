@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { unstable_rethrow } from "next/navigation";
 import { blankCanvas, seedTemplates } from "@/data/card-templates";
 import { db } from "../db";
 import type { Row } from "../db/types";
@@ -114,6 +115,7 @@ export async function listPublishedTemplates(): Promise<CardTemplate[]> {
     );
     if (rows.length) return rows.map(templateFromRow);
   } catch (e) {
+    unstable_rethrow(e); // "render at request time" signal from the data layer, not a failure
     console.error("[cards] templates read failed, using bundled seeds:", (e as Error).message);
   }
   return seedTemplates();

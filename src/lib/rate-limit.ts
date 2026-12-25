@@ -21,6 +21,7 @@ export function clearLimit(key: string) {
   buckets.delete(key);
 }
 
+// Behind Caddy: X-Real-IP is set by the proxy itself (trusted); X-Forwarded-For can carry what the client sent.
 export function clientIp(headers: Headers): string {
-  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || "local";
+  return headers.get("x-real-ip")?.trim() || headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
 }

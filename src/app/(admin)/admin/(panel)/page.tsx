@@ -33,7 +33,7 @@ export default async function Dashboard() {
       {db.mode === "local" && (
         <div className="notice info">
           <Icon name="database" size={18} />
-          <span>Đang dùng lưu trữ cục bộ (chỉ để phát triển). Cấu hình Supabase trong <code>.env.local</code> để lưu dữ liệu thật.</span>
+          <span>Đang dùng lưu trữ cục bộ (chỉ để phát triển). Đặt <code>DATABASE_URL</code> trong <code>.env.local</code> để lưu vào PostgreSQL.</span>
         </div>
       )}
       {empty && (

@@ -32,7 +32,7 @@ export default async function CardTemplatesAdmin({ searchParams }: PageProps<"/a
       {error && (
         <div className="notice err">
           <Icon name="alert" size={18} />
-          <span>Không đọc được bảng <code>card_templates</code> ({error}). Mở Supabase → SQL Editor, chạy file <code>supabase/cards.sql</code> rồi tải lại trang.</span>
+          <span>Không đọc được bảng <code>card_templates</code> ({error}). Chạy <code>db/schema.sql</code> trên cơ sở dữ liệu của máy chủ rồi tải lại trang.</span>
         </div>
       )}
       {sp.imported !== undefined && (

@@ -46,3 +46,6 @@ next-env.d.ts
 
 # admin uploads in local mode
 public/uploads/
+
+# biến môi trường production cho VPS
+deploy/.env

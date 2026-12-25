@@ -1,0 +1,48 @@
+# Chạy trên VPS dùng chung với phần mềm giao việc (/opt/task-manager).
+# Caddy của task-manager (container web) nhận HTTPS rồi chuyển vào đây qua mạng task-manager_frontend;
+# PostgreSQL ở compose project apps-db (~/apps-db, mạng apps-db). Ảnh tải lên: ~/apps-data/superlanding/media.
+# deploy/.env (không commit) = biến môi trường production, deploy.sh chép lên; DATABASE_URL nằm sẵn trên máy chủ.
+name: superlanding
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  app:
+    build:
+      context: ..
+      secrets: [dotenv]
+    image: superlanding
+    restart: unless-stopped
+    env_file:
+      - .env
+      - /home/quantri/apps-db/secrets/superlanding.env
+    environment:
+      MEDIA_DIR: /data/media
+    volumes:
+      - /home/quantri/apps-data/superlanding/media:/data/media
+      - app-cache:/app/.next/cache
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    logging: *logging
+    networks:
+      frontend:
+        aliases: [superlanding]
+      apps-db: {}
+
+secrets:
+  dotenv:
+    file: ./.env
+
+networks:
+  frontend:
+    name: task-manager_frontend
+    external: true
+  apps-db:
+    name: apps-db
+    external: true
+
+volumes:
+  app-cache:

@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authConfigured, env } from "./env";
 import { clearLimit, clientIp, rateLimit } from "./rate-limit";
+import { publicOrigin } from "./request-origin";
 import { SESSION_COOKIE, SESSION_TTL_S, createSession, verifySession } from "./session";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
@@ -57,5 +58,5 @@ export function isAdminRequest(request: Request): boolean {
   const token = cookie.split(";").map((c) => c.trim()).find((c) => c.startsWith(`${SESSION_COOKIE}=`))?.slice(SESSION_COOKIE.length + 1);
   if (!verifySession(token, env.sessionSecret)) return false;
   const origin = request.headers.get("origin");
-  return !origin || origin === new URL(request.url).origin;
+  return !origin || origin === publicOrigin(request);
 }

@@ -4,8 +4,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Db, Filter, Query, Row } from "./types";
 
-// File-backed stand-in for Supabase: one JSON array per table under .data/. For local development and
-// for trying the admin before a Supabase project exists. It mirrors the table shapes in supabase/schema.sql.
+// File-backed stand-in for PostgreSQL: one JSON array per table under .data/. For local development without
+// DATABASE_URL (never used in production). It mirrors the table shapes in db/schema.sql.
 const DIR = path.join(process.cwd(), ".data");
 const file = (t: string) => path.join(DIR, `${t}.json`);
 let chain: Promise<unknown> = Promise.resolve();

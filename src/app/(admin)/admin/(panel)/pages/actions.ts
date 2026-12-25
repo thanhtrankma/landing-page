@@ -22,7 +22,7 @@ export async function savePageAction(slug: string, _prev: FormState, fd: FormDat
   try {
     await savePage(slug, { title, description: text(fd, "description"), content, published: flag(fd, "published") });
   } catch (e) {
-    return { error: `Không lưu được: ${(e as Error).message}. Nếu là lỗi bảng "pages", hãy chạy supabase/pages.sql trong Supabase.` };
+    return { error: `Không lưu được: ${(e as Error).message}. Nếu là lỗi bảng "pages", hãy chạy db/schema.sql trên cơ sở dữ liệu.` };
   }
   revalidate(slug);
   return { ok: true, message: "Đã lưu. Trang trên website đã được cập nhật." };

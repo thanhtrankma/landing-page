@@ -4,12 +4,10 @@ import "server-only";
 export const env = {
   adminPassword: process.env.ADMIN_PASSWORD ?? "",
   sessionSecret: process.env.ADMIN_SESSION_SECRET ?? "",
-  supabaseUrl: (process.env.SUPABASE_URL ?? "").replace(/\/+$/, ""),
-  // New-style secret key (sb_secret_…) or the legacy service_role JWT.
-  supabaseKey: process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
   telegramToken: process.env.TELEGRAM_BOT_TOKEN ?? "",
   telegramChatId: process.env.TELEGRAM_CHAT_ID ?? "",
-  storageBucket: process.env.SUPABASE_STORAGE_BUCKET || "media",
+  // Images uploaded from the admin: written to MEDIA_DIR/<bucket>/<key> and served at /media/<bucket>/<key>.
+  mediaDir: process.env.MEDIA_DIR || ".data/media",
   // Cloudflare R2 for user uploads (wedding cards: photos and short videos).
   r2AccountId: process.env.R2_ACCOUNT_ID ?? "",
   r2AccessKeyId: process.env.R2_ACCESS_KEY_ID ?? "",
@@ -24,11 +22,6 @@ export const env = {
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
 };
 
-export const supabaseConfigured = () => Boolean(env.supabaseUrl && env.supabaseKey);
 export const r2Configured = () => Boolean(env.r2AccountId && env.r2AccessKeyId && env.r2SecretAccessKey && env.r2Bucket && env.r2PublicUrl);
 export const googleConfigured = () => Boolean(env.googleClientId && env.googleClientSecret);
 export const authConfigured = () => env.adminPassword.length >= 8 && env.sessionSecret.length >= 24;
-
-/** sb_secret_… keys are not JWTs: they go in `apikey` only. Legacy JWT keys also need a Bearer header. */
-export const supabaseAuthHeaders = (): Record<string, string> =>
-  env.supabaseKey.startsWith("sb_") ? { apikey: env.supabaseKey } : { apikey: env.supabaseKey, Authorization: `Bearer ${env.supabaseKey}` };

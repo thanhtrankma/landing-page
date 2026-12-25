@@ -28,7 +28,7 @@ export default async function PagesAdmin() {
       {error && (
         <div className="notice err">
           <Icon name="alert" size={18} />
-          <span>Không đọc được bảng <code>pages</code> ({error}). Mở Supabase → SQL Editor và chạy file <code>supabase/pages.sql</code>, sau đó tải lại trang này.</span>
+          <span>Không đọc được bảng <code>pages</code> ({error}). Chạy <code>db/schema.sql</code> trên cơ sở dữ liệu của máy chủ, sau đó tải lại trang này.</span>
         </div>
       )}
 

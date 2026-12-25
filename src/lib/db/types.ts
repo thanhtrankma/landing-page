@@ -10,7 +10,7 @@ export type Query = {
   order?: { col: string; asc?: boolean }[];
   limit?: number;
   offset?: number;
-  /** Comma separated columns (PostgREST select); defaults to all. */
+  /** Comma separated column names; defaults to all. */
   columns?: string;
 };
 
@@ -18,7 +18,7 @@ export type Query = {
 export type CacheHint = { tags: string[]; revalidate?: number };
 
 export interface Db {
-  mode: "supabase" | "local";
+  mode: "postgres" | "local";
   select<T = Row>(table: string, q?: Query, cache?: CacheHint): Promise<{ rows: T[]; count: number }>;
   insert<T = Row>(table: string, rows: Row | Row[]): Promise<T[]>;
   update<T = Row>(table: string, filters: Filter[], patch: Row): Promise<T[]>;

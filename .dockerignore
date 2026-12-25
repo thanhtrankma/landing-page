@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.claude
+.vercel
+.data
+.local-data
+.env*
+!.env.example
+deploy
+design-system
+docs
+marketing
+bao-gia
+*.md
+.DS_Store
+tsconfig.tsbuildinfo

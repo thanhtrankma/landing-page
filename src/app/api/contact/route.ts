@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createLead } from "@/lib/repo";
+import { publicOrigin } from "@/lib/request-origin";
 import { notifyNewLead } from "@/lib/telegram";
 
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status });
@@ -36,6 +37,6 @@ export async function POST(request: Request) {
     console.error("[contact] could not save lead:", (e as Error).message);
     return fail("Hệ thống đang bận, vui lòng thử lại hoặc liên hệ qua Zalo.", 500);
   }
-  await notifyNewLead({ name, phone, message, page }, new URL(request.url).origin);
+  await notifyNewLead({ name, phone, message, page }, publicOrigin(request));
   return NextResponse.json({ success: true });
 }

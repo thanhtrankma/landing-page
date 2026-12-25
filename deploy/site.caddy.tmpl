@@ -1,0 +1,17 @@
+# Sinh tự động bởi deploy/deploy.sh của superlanding – không sửa tay trên máy chủ
+__SITE_ADDRESS__ {
+	encode zstd gzip
+	reverse_proxy superlanding:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	log {
+		output file /data/superlanding-access.log {
+			roll_size 50MiB
+			roll_keep 5
+		}
+	}
+}

@@ -64,7 +64,7 @@ export default async function SettingsPage() {
       <section className="card" id="database" style={{ scrollMarginTop: 20 }}>
         <Head id="database" />
         <p style={{ marginTop: 0 }}>
-          Chế độ hiện tại: <span className={`badge ${db.mode === "supabase" ? "on" : "new"}`}>{db.mode === "supabase" ? "Supabase" : "Tệp cục bộ (chỉ để phát triển)"}</span>
+          Chế độ hiện tại: <span className={`badge ${db.mode === "postgres" ? "on" : "new"}`}>{db.mode === "postgres" ? "PostgreSQL" : "Tệp cục bộ (chỉ để phát triển)"}</span>
         </p>
         <DatabaseTools />
       </section>

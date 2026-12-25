@@ -1,9 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/auth";
-import { env, supabaseAuthHeaders, supabaseConfigured } from "@/lib/env";
+import { MEDIA_BUCKET, saveMedia } from "@/lib/media";
 
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 const MAX = 5 * 1024 * 1024;
@@ -19,19 +17,11 @@ export async function POST(request: Request) {
   const name = `${new Date().toISOString().slice(0, 7)}/${randomBytes(8).toString("hex")}.${ext}`;
   const bytes = Buffer.from(await file.arrayBuffer());
 
-  if (supabaseConfigured()) {
-    const res = await fetch(`${env.supabaseUrl}/storage/v1/object/${env.storageBucket}/${name}`, {
-      method: "POST",
-      headers: { ...supabaseAuthHeaders(), "Content-Type": file.type, "x-upsert": "false" },
-      body: bytes,
-    });
-    if (!res.ok) return NextResponse.json({ error: `Không tải lên được (Supabase Storage ${res.status}).` }, { status: 502 });
-    return NextResponse.json({ url: `${env.supabaseUrl}/storage/v1/object/public/${env.storageBucket}/${name}` });
+  // Stored on the server's disk (MEDIA_DIR/media/<YYYY-MM>/<random>.<ext>), served at /media/media/….
+  try {
+    return NextResponse.json({ url: await saveMedia(MEDIA_BUCKET, name, bytes) });
+  } catch (e) {
+    console.error("[upload] could not save:", (e as Error).message);
+    return NextResponse.json({ error: "Không lưu được ảnh trên máy chủ." }, { status: 500 });
   }
-
-  // No Supabase configured (local development): keep the file under public/uploads.
-  const target = path.join(process.cwd(), "public", "uploads", name);
-  await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, bytes);
-  return NextResponse.json({ url: `/uploads/${name}` });
 }

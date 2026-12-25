@@ -93,6 +93,6 @@ export async function checkDbAction(): Promise<FormState> {
   await requireAdmin();
   const r = await checkDatabase();
   const bad = r.tables.filter((t) => !t.ok);
-  if (bad.length) return { error: `Kết nối lỗi ở bảng: ${bad.map((t) => `${t.table} (${t.error})`).join("; ")}. Hãy chạy supabase/schema.sql.` };
+  if (bad.length) return { error: `Kết nối lỗi ở bảng: ${bad.map((t) => `${t.table} (${t.error})`).join("; ")}. Hãy chạy db/schema.sql.` };
   return { ok: true, message: `Kết nối tốt (${r.mode}). ${r.tables.map((t) => `${t.table}: ${t.rows}`).join(" · ")}` };
 }

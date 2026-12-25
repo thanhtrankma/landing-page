@@ -98,7 +98,7 @@ export async function listGuests(inviteId: string) {
 
 export type GuestInput = { name: string; nickname?: string; groupId?: string | null; side?: Side | null; greeting?: string; maxPeople?: number | null };
 
-// guests.side comes from supabase/invites-v3.sql. Until that has been run, writes retry without it so the guest
+// guests.side was added later (db/schema.sql adds it). On a database that does not have it yet, writes retry without it so the guest
 // list keeps working, and the API reports `sidesMissing` so the page can say what to do.
 let sidesMissing: boolean | null = null;
 /** Whether guests.side is missing (asks the database once per server process). */

@@ -3,6 +3,7 @@ import { fail, ok, readJson, sameOrigin } from "@/lib/cards/http";
 import { sendMail, userFromRequest, validEmail } from "@/lib/account/server";
 import { addMember, bookAccess, bookOwner, bookTitle, leaveBook, listMembers, MAX_MEMBERS, removeMember, setMemberRole, type MemberRole } from "@/lib/shop/server";
 import { SHOP_APP } from "@/lib/shop/tool";
+import { publicOrigin } from "@/lib/request-origin";
 
 // "Người cùng quản lý": everyone in a book can see who is in it; only the owner invites, changes roles
 // and removes people; a member can leave.
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
     const added = await addMember(bookId, email, role, user.id);
     let emailed = false;
     if (added) {
-      const link = `${new URL(request.url).origin}${SHOP_APP}?so=${bookId}`;
+      const link = `${publicOrigin(request)}${SHOP_APP}?so=${bookId}`;
       const who = user.name || user.email;
       const shop = (await bookTitle(bookId)) || "sổ hàng";
       const what = role === "viewer" ? "xem" : "cùng quản lý";
