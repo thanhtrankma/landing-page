@@ -2,12 +2,12 @@ import "server-only";
 import { cookies } from "next/headers";
 import { db } from "../db";
 import type { Row } from "../db/types";
-import { normalizeEmail, userFromRequest, currentUser, type AppUser } from "../account/server";
+import { getUserById, normalizeEmail, userFromRequest, currentUser, type AppUser } from "../account/server";
 import { INVITE_COOKIE, inviteFromRow, inviteRow, inviteTokenMatches, isUuid, type OwnedInvite } from "./server";
 
 // Who may edit an invitation:
 //   owner  — the account that published (or created it while signed in)
-//   editor — an account invited by email from the "Thành viên" settings
+//   editor — an account invited by email ("Người cùng quản lý")
 //   token  — this browser holds the edit cookie of a draft nobody has claimed yet (anonymous start)
 
 export type Role = "owner" | "editor" | "token";
@@ -32,7 +32,11 @@ async function roleFor(id: string, user: AppUser | null, editToken: string | und
       ],
       limit: 1,
     });
-    if (rows[0]) return "editor";
+    if (rows[0]) {
+      // First time they open it: the owner's list stops saying "Chưa vào".
+      if (!rows[0].user_id) await db.update("invitation_members", [{ col: "id", op: "eq", val: String(rows[0].id) }], { user_id: user.id }).catch(() => []);
+      return "editor";
+    }
   }
   // The anonymous edit link keeps working only until the draft belongs to an account.
   if (!r.owner_id && (await inviteTokenMatches(id, editToken))) return "token";
@@ -82,19 +86,28 @@ export async function listMyInvites(user: AppUser): Promise<(OwnedInvite & { rol
 
 // ───────────── members ─────────────
 
-export type Member = { id: string; email: string; joined: boolean; createdAt: string };
+export const MAX_MEMBERS = 10;
+export type Member = { id: string; email: string; name: string; joined: boolean };
 
 export async function listMembers(inviteId: string): Promise<Member[]> {
   const { rows } = await db.select<Row>("invitation_members", { filters: [{ col: "invitation_id", op: "eq", val: inviteId }], order: [{ col: "created_at", asc: true }] });
-  return rows.map((r) => ({ id: String(r.id), email: String(r.invited_email), joined: Boolean(r.user_id), createdAt: String(r.created_at) }));
+  return Promise.all(
+    rows.map(async (r) => {
+      const u = r.user_id ? await getUserById(String(r.user_id)).catch(() => null) : null;
+      return { id: String(r.id), email: String(r.invited_email), name: u?.name ?? "", joined: Boolean(r.user_id) };
+    }),
+  );
 }
 
+export async function inviteOwner(inviteId: string): Promise<{ email: string; name: string } | null> {
+  const r = await inviteRow(inviteId);
+  const u = r?.owner_id ? await getUserById(String(r.owner_id)).catch(() => null) : null;
+  return u ? { email: u.email, name: u.name } : null;
+}
+
+/** user_id stays empty until they log in or open the invitation, so the owner sees who has not come in yet. */
 export async function addMember(inviteId: string, rawEmail: string) {
-  const email = normalizeEmail(rawEmail);
-  const existing = await listMembers(inviteId);
-  if (existing.some((m) => m.email === email)) return;
-  const { rows } = await db.select<Row>("app_users", { filters: [{ col: "email", op: "eq", val: email }], columns: "id", limit: 1 });
-  await db.insert("invitation_members", { invitation_id: inviteId, invited_email: email, user_id: rows[0] ? String(rows[0].id) : null, role: "editor" });
+  await db.insert("invitation_members", { invitation_id: inviteId, invited_email: normalizeEmail(rawEmail), user_id: null, role: "editor" });
 }
 
 export async function removeMember(inviteId: string, memberId: string) {
@@ -102,5 +115,12 @@ export async function removeMember(inviteId: string, memberId: string) {
   await db.remove("invitation_members", [
     { col: "id", op: "eq", val: memberId },
     { col: "invitation_id", op: "eq", val: inviteId },
+  ]);
+}
+
+export async function leaveInvite(inviteId: string, email: string) {
+  await db.remove("invitation_members", [
+    { col: "invitation_id", op: "eq", val: inviteId },
+    { col: "invited_email", op: "eq", val: normalizeEmail(email) },
   ]);
 }

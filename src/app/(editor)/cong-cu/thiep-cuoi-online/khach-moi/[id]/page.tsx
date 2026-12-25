@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AppBar from "@/components/account/AppBar";
 import GuestManager from "@/components/account/GuestManager";
+import MembersButton from "@/components/account/MembersButton";
 import { pageRole } from "@/lib/invites/access";
 import { getInvite, isUuid } from "@/lib/invites/server";
 import { inviteTitle } from "@/lib/invites/types";
@@ -29,6 +30,7 @@ export default async function GuestsPage({ params }: PageProps<"/cong-cu/thiep-c
             <p>{title}</p>
           </div>
           <div className="ce-row wrap">
+            {role !== "token" && <MembersButton inviteId={id} title={title} className="ce-btn" />}
             <Link className="ce-btn" href={`${TOOL}/sua/${id}`}>
               Sửa thiệp
             </Link>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { INVITE_THEMES, type InviteTheme } from "@/lib/invites/types";
+import MembersButton from "./MembersButton";
 
 // "Thiệp của tôi": every invitation the user owns or helps edit.
 
@@ -81,7 +82,7 @@ export default function Dashboard({ items }: { items: DashboardItem[] }) {
               <p>
                 {theme.name}
                 {it.status === "published" ? ` · ${it.viewCount} lượt xem` : ""}
-                {it.role === "editor" ? " · Được mời cùng sửa" : ""}
+                {it.role === "editor" ? " · Được mời cùng quản lý" : ""}
               </p>
               <p>Cập nhật {fmt.format(new Date(it.updatedAt))}</p>
               <div className="db-actions">
@@ -91,6 +92,7 @@ export default function Dashboard({ items }: { items: DashboardItem[] }) {
                 <Link className="ce-btn sm" href={`${TOOL}/khach-moi/${it.id}`}>
                   Khách mời
                 </Link>
+                <MembersButton inviteId={it.id} title={it.title} className="ce-btn sm" />
                 {it.status === "published" && (
                   <a className="ce-btn sm ghost" href={`/thiep/${it.slug}`} target="_blank" rel="noopener noreferrer">
                     Xem ↗

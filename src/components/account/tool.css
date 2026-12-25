@@ -53,6 +53,9 @@
 .lg-checks li::before { content: "✓"; color: var(--ok); font-weight: 800; margin-right: 8px; }
 
 /* dashboard */
+.db-invited { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--sky-300); border-radius: 14px; background: var(--sky-100); }
+.db-invited p { flex: 1 1 320px; margin: 0; font-size: 14px; line-height: 1.5; }
+.db-invited.warn { border-color: #f0d68a; background: #fff8e3; }
 .db-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
 .db-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; transition: box-shadow 0.2s, transform 0.2s; }
 .db-card:hover { box-shadow: 0 20px 40px -26px rgb(11 42 60 / 0.45); transform: translateY(-2px); }

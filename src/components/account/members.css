@@ -1,0 +1,27 @@
+/* "Người cùng quản lý" dialog (guest page, dashboard and card editor). */
+.im-form { display: grid; gap: 6px; }
+.im-form label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.im-form > div { display: flex; gap: 8px; }
+.im-form input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: #fff; font-size: 16px; }
+.im-form input:focus { outline: none; border-color: var(--sky-500); box-shadow: 0 0 0 3px rgb(79 179 224 / 0.2); }
+.im-form small, .im-leave small { font-size: 12.5px; color: var(--muted); }
+.im-note { margin: 0; padding: 9px 12px; border-radius: 10px; background: #e3f6ea; color: #17643a; font-size: 13.5px; overflow-wrap: anywhere; }
+.im-note.err { background: #fdecec; color: var(--danger); }
+.im-send { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f7fafc; font-size: 13.5px; }
+.im-send b { overflow-wrap: anywhere; }
+.im-send pre { margin: 0; font: inherit; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+.im-send > div { display: flex; gap: 8px; }
+.im-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.im-list li { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.im-list li > span { flex: 1; min-width: 0; display: grid; }
+.im-list b, .im-list small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.im-list b { font-size: 14px; }
+.im-list small { font-size: 12px; color: var(--muted); }
+.im-list em { flex: none; padding: 3px 9px; border-radius: 999px; background: #eef3f6; color: var(--ink-2); font-size: 12px; font-style: normal; font-weight: 600; }
+.im-list em.in { background: #e3f6ea; color: #17643a; }
+.im-list em.wait { background: #fff4d6; color: #7a5a00; }
+.im-leave { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 480px) {
+  .im-list li { flex-wrap: wrap; }
+  .im-list li > span { flex-basis: 100%; }
+}

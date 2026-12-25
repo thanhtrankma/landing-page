@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import InviteMembers from "@/components/account/InviteMembers";
 import { I, Modal } from "@/components/cards/ui";
 import { lunarLabel } from "@/lib/invites/lunar";
 import { demoSlug, INVITE_THEMES, inviteTitle, setPhotoPos, templateName, themeVariant, variantSwatch, viewForSide, type BankInfo, type Family, type InviteData, type PhotoPos, type SectionKey, type Side } from "@/lib/invites/types";
@@ -71,8 +72,6 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
   const [dialog, setDialog] = useState<Dialog>(null);
   const [slug, setSlug] = useState(initialInvite?.slug ?? "");
   const [slugMsg, setSlugMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [members, setMembers] = useState<{ id: string; email: string; joined: boolean }[] | null>(null);
-  const [memberEmail, setMemberEmail] = useState("");
   const [menu, setMenu] = useState(false);
   const firstRun = useRef(true);
   const saving = useRef<Promise<unknown> | null>(null);
@@ -228,27 +227,6 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
     }
   };
 
-  const loadMembers = useCallback(async () => {
-    if (!invite || !user) return;
-    try {
-      const r = await send(`/api/invites/${invite.id}/members`, "GET");
-      setMembers(r.members);
-    } catch (e) {
-      onError((e as Error).message);
-    }
-  }, [invite, user, onError]);
-
-  const memberAction = async (body: unknown) => {
-    if (!invite) return;
-    try {
-      const r = await send(`/api/invites/${invite.id}/members`, "POST", body);
-      setMembers(r.members);
-      setMemberEmail("");
-    } catch (e) {
-      onError((e as Error).message);
-    }
-  };
-
   const shareUrl = invite ? `${typeof window !== "undefined" ? window.location.origin : ""}/thiep/${invite.slug}` : "";
   const copy = async (text: string) => {
     try {
@@ -298,12 +276,12 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
                 onClick={() => {
                   setMenu(false);
                   if (!user) return setDialog("login");
+                  if (!invite) return onError("Hãy nhập vài thông tin để thiệp được lưu trước đã.");
                   setDialog("members");
-                  void loadMembers();
                 }}
               >
-                <b>Thành viên</b>
-                <small>Mời người khác cùng chỉnh sửa thiệp</small>
+                <b>Người cùng quản lý</b>
+                <small>Mời người khác cùng sửa thiệp và quản lý khách</small>
               </button>
             </div>
           )}
@@ -605,34 +583,7 @@ export default function InviteEditor({ initial, invite: initialInvite, user, aut
         </Modal>
       )}
 
-      {dialog === "members" && (
-        <Modal title="Thành viên" onClose={() => setDialog(null)}>
-          <p>Người được mời đăng nhập bằng email này sẽ chỉnh sửa được thiệp và quản lý khách mời cùng bạn.</p>
-          {invite?.role === "owner" && (
-            <form className="ce-copy" onSubmit={(e) => { e.preventDefault(); void memberAction({ email: memberEmail }); }}>
-              <input type="email" required placeholder="email@vidu.com" value={memberEmail} onChange={(e) => setMemberEmail(e.target.value)} aria-label="Email thành viên" />
-              <button type="submit" className="ce-btn primary">
-                Mời
-              </button>
-            </form>
-          )}
-          {!invite && <p className="ce-hint">Hãy nhập vài thông tin để thiệp được lưu trước.</p>}
-          <ul className="ie-members">
-            {user && <li><b>{user.email}</b><small>{invite?.role === "owner" ? "Chủ thiệp" : "Bạn"}</small></li>}
-            {(members ?? []).map((m) => (
-              <li key={m.id}>
-                <b>{m.email}</b>
-                <small>{m.joined ? "Đã tham gia" : "Chờ đăng nhập"}</small>
-                {invite?.role === "owner" && (
-                  <button type="button" className="ce-btn sm ghost danger" onClick={() => void memberAction({ remove: m.id })}>
-                    Gỡ
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Modal>
-      )}
+      {dialog === "members" && invite && <InviteMembers inviteId={invite.id} title={inviteTitle(data)} onClose={() => setDialog(null)} />}
 
       {dialog === "language" && (
         <Modal title="Ngôn ngữ thiệp" onClose={() => setDialog(null)} wide>
