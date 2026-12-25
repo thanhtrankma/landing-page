@@ -87,26 +87,63 @@ const stepper = (index: number, count: number, set: (i: number) => void) => {
   return { go, onSwipe: go, onKey: (key: string) => (key === "ArrowRight" ? go(1) : key === "ArrowLeft" && go(-1)) };
 };
 
+const Steps = ({ at, of, go, what }: { at: number; of: number; go: (step: number) => void; what: string }) => (
+  <p className="cv-steps">
+    <button type="button" onClick={() => go(-1)} aria-label={`${what} trước`}>
+      ‹
+    </button>
+    <span aria-live="polite">
+      {at + 1} / {of}
+    </span>
+    <button type="button" onClick={() => go(1)} aria-label={`${what} sau`}>
+      ›
+    </button>
+  </p>
+);
+
+/** One photo in a glowing glass frame, lit by its own colours, with the whole album in a strip below. */
 function PhotoViewer({ photos, index, onIndex, onClose }: { photos: string[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
   const { go, ...moves } = stepper(index, photos.length, onIndex);
+  const strip = useRef<HTMLDivElement>(null);
+  // The side the next photo comes from.
+  const [seen, setSeen] = useState({ index, side: 0 });
+  if (seen.index !== index) {
+    const step = index - seen.index;
+    const wraps = photos.length > 2 && Math.abs(step) === photos.length - 1;
+    setSeen({ index, side: Math.sign(step) * (wraps ? -1 : 1) });
+  }
+  const src = photos[index];
+  useEffect(() => {
+    const box = strip.current;
+    const on = box?.children[index];
+    if (box && on instanceof HTMLElement) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+    for (const step of [1, -1]) new Image().src = photos[(index + step + photos.length) % photos.length];
+  }, [index, photos]);
   return (
-    <Dialog label="Album ảnh" className="iv-lightbox cv-photo" onClose={onClose} {...moves}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img key={index} src={photos[index]} alt={`Ảnh cưới ${index + 1}`} draggable={false} />
-      <Close className="iv-lb-close" onClose={onClose} />
+    <Dialog label="Album ảnh" className="cv-photo" onClose={onClose} {...moves}>
+      <div className="cv-stage">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img key={`light-${index}`} className="cv-light" src={src} alt="" aria-hidden="true" />
+        <figure key={index} className={["prev", "", "next"][seen.side + 1]}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={`Ảnh cưới ${index + 1}`} draggable={false} />
+          <Close className="iv-modal-close" onClose={onClose} />
+        </figure>
+      </div>
       {photos.length > 1 && (
-        <>
-          <button type="button" className="iv-lb-nav prev" onClick={() => go(-1)} aria-label="Ảnh trước">
-            ‹
-          </button>
-          <button type="button" className="iv-lb-nav next" onClick={() => go(1)} aria-label="Ảnh sau">
-            ›
-          </button>
-        </>
+        <div className="cv-album">
+          {/* Scrolling the strip must not also turn the photo. */}
+          <div className="cv-thumbs" ref={strip} onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+            {photos.map((p, i) => (
+              <button key={p} type="button" className={i === index ? "on" : ""} onClick={() => onIndex(i)} aria-label={`Xem ảnh ${i + 1}`} aria-current={i === index || undefined}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p} alt="" draggable={false} />
+              </button>
+            ))}
+          </div>
+          <Steps at={index} of={photos.length} go={go} what="Ảnh" />
+        </div>
       )}
-      <span className="iv-lb-count" aria-live="polite">
-        {index + 1} / {photos.length}
-      </span>
     </Dialog>
   );
 }
@@ -122,17 +159,7 @@ function Letter({ wishes, index, onIndex, onClose }: { wishes: PublicWish[]; ind
           <blockquote>{w.message}</blockquote>
           <figcaption>{w.name}</figcaption>
         </figure>
-        {wishes.length > 1 && (
-          <p className="cv-steps">
-            <button type="button" onClick={() => go(-1)} aria-label="Lời chúc trước">
-              ‹
-            </button>
-            {index + 1} / {wishes.length}
-            <button type="button" onClick={() => go(1)} aria-label="Lời chúc sau">
-              ›
-            </button>
-          </p>
-        )}
+        {wishes.length > 1 && <Steps at={index} of={wishes.length} go={go} what="Lời chúc" />}
       </div>
     </Dialog>
   );

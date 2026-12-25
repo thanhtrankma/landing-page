@@ -120,11 +120,37 @@ html:has(.iv-cosmos:not(.preview, [data-cosmos="off"])), html:has(.iv-cosmos:not
 /* ── dialogs: photos, a wish as a glowing letter, the form ── */
 .iv-cosmos .cv [role="dialog"]:focus { outline: none; }
 .iv-cosmos .cv [role="dialog"] { background: rgb(3 3 9 / 0.76); animation: cv-fade 0.35s ease; }
-.iv-cosmos .cv .cv-photo { background: rgb(3 3 9 / 0.94); touch-action: pinch-zoom; }
-.cv-photo img { animation: cv-fade 0.45s ease; user-select: none; }
-.cv-photo button { background: rgb(8 8 18 / 0.72); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); }
-.cv-photo .iv-lb-nav { margin-top: -22px; }
-.cv-photo .iv-lb-count { opacity: 1; }
+/* The photo: the letter's glass as a frame, over the universe. Its light is the same photo, blurred. */
+.iv-cosmos .cv .cv-photo {
+  position: fixed; inset: 0; z-index: 85; touch-action: pinch-zoom; overflow: hidden;
+  background: linear-gradient(transparent 68%, rgb(3 3 9 / 0.8) 86%), rgb(3 3 9 / 0.76);
+  display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 16px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+}
+.iv-cosmos :is(.cv-head, .cv-hint, .cv-send, .iv-view, .iv-music) { transition: opacity 0.35s; }
+.iv-cosmos:has(.cv-photo) :is(.cv-head, .cv-hint, .cv-send, .iv-view, .iv-music) { opacity: 0; animation: none; }
+.cv-stage { position: relative; container-type: size; min-height: 0; display: grid; place-items: center; pointer-events: none; }
+.cv-stage figure { position: relative; pointer-events: auto; animation: cv-photo 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.cv-stage figure img {
+  display: block; box-sizing: border-box; max-width: min(100cqw, 1040px); max-height: 100cqh; padding: 9px; border-radius: 26px; user-select: none;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c1) 42%, var(--cv-panel)), var(--cv-panel) 60%);
+  box-shadow: inset 0 0 0 1px var(--cv-line), 0 0 80px -14px var(--cv-glow), 0 24px 60px -20px #000;
+}
+.cv-stage figure.next { --from: 44px; }
+.cv-stage figure.prev { --from: -44px; }
+@keyframes cv-photo { from { opacity: 0; transform: translateX(var(--from, 0)) scale(0.95); } }
+.cv-stage .cv-light { position: absolute; inset: 6% 0; width: 100%; height: 88%; object-fit: contain; filter: blur(46px) saturate(1.5); opacity: 0.5; animation: cv-light 0.9s ease; }
+@keyframes cv-light { from { opacity: 0; } }
+.iv-cosmos .cv-photo .iv-modal-close { top: 18px; right: 18px; color: #fff; background: rgb(8 8 18 / 0.62); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22); }
+.cv-album { min-width: 0; display: grid; gap: 10px; justify-items: center; }
+.cv-album .cv-steps { margin: 0; color: var(--cv-text); }
+.cv-thumbs { position: relative; display: flex; gap: 8px; max-width: min(100%, 640px); padding: 6px 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain; mask: linear-gradient(90deg, transparent, #000 22px calc(100% - 22px), transparent); }
+.cv-thumbs::before, .cv-thumbs::after { content: ""; flex: 0 0 12px; }
+.cv-thumbs button { flex: none; width: 46px; height: 60px; padding: 0; border: 0; border-radius: 11px; overflow: hidden; background: var(--cv-panel); opacity: 0.55; box-shadow: 0 0 0 1px var(--cv-faint); transition: opacity 0.3s, scale 0.3s, box-shadow 0.3s; }
+.cv-thumbs button:hover { opacity: 0.85; }
+.cv-thumbs .on, .cv-thumbs .on:hover { opacity: 1; scale: 1.08; box-shadow: 0 0 0 2px var(--cv-light), 0 0 18px var(--cv-glow); }
+.cv-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-height: 560px) { .cv-thumbs { display: none; } .iv-cosmos .cv .cv-photo { gap: 8px; } }
 .iv-cosmos .iv-modal-card {
   padding: 32px 22px 24px; border-radius: 26px; color: var(--cv-text);
   background: radial-gradient(ellipse 90% 50% at 50% 0, color-mix(in srgb, var(--c1) 32%, transparent), transparent), var(--cv-panel);
@@ -136,6 +162,7 @@ html:has(.iv-cosmos:not(.preview, [data-cosmos="off"])), html:has(.iv-cosmos:not
 .cv-letter figure { padding: 30px 8px 4px; animation: cv-fade 0.5s ease; }
 .cv-letter blockquote { font-family: var(--iv-serif), Georgia, serif; font-style: italic; font-size: 19px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
 .cv-letter figcaption { margin-top: 16px; font-family: var(--iv-script), cursive; font-size: 30px; line-height: 1.3; color: var(--cv-light); overflow-wrap: anywhere; text-shadow: 0 0 22px var(--cv-glow); }
+.cv-steps span { min-width: 52px; text-align: center; }
 .cv-steps { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 18px; font-size: 13px; color: var(--cv-soft); }
 .cv-steps button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--cv-faint); color: var(--cv-text); font-size: 24px; line-height: 1; }
 .iv-cosmos .iv-form { gap: 12px; }
